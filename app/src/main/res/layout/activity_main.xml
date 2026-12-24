@@ -10,42 +10,56 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Miuix HyperOS 4 Centered Top Header + Circular Glass Action Button -->
-        <FrameLayout
+        <!-- HyperOS 4 Editorial Header + Compact Root Status Pill + Circular Glass Button -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="62dp"
             android:background="@color/bg_dark"
-            android:paddingHorizontal="14dp">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp">
 
             <TextView
                 android:id="@+id/tvAppTitle"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_weight="1"
                 android:fontFamily="sans-serif-medium"
                 android:text="OTG Toolkit"
                 android:textColor="@color/text_primary"
-                android:textSize="19sp"
+                android:textSize="23sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvHeaderRootBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/bg_pill_neutral"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="5dp"
+                android:text="Root..."
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <FrameLayout
                 android:id="@+id/btnTopQuickAction"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:layout_gravity="end|center_vertical"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:background="@drawable/bg_miuix_circle_btn"
                 android:clickable="true"
                 android:focusable="true">
 
                 <ImageView
                     android:id="@+id/ivTopQuickAction"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="19dp"
+                    android:layout_height="19dp"
                     android:layout_gravity="center"
                     android:contentDescription="Hızlı İşlemler"
                     android:src="@drawable/ic_power_miuix" />
             </FrameLayout>
-        </FrameLayout>
+        </LinearLayout>
 
         <!-- Fragment Host extends behind the floating glass navigation pill -->
         <FrameLayout

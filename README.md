@@ -1,18 +1,17 @@
-# OTG Toolkit (v2.1.0)
+# OTG Toolkit (v2.2.0)
 
-Android telefonunuz üzerinden USB OTG ile bağlı **Android, Samsung ve Apple (iOS)** cihazlarını yönetmek için geliştirilmiş **Miuix / HyperOS 4** tasarımlı hepsi-bir-arada mobil teknik servis ve geliştirici aracı. **Temp Root (`su` / `mtk-su`)** tam uyumludur.
+Android telefonunuz üzerinden USB OTG ile bağlı **Android, Samsung ve Apple (iOS)** cihazlarını yönetmek için geliştirilmiş **HyperOS 4 / Miuix tarzında özgün** hepsi-bir-arada mobil teknik servis ve geliştirici aracı. **Temp Root (`su` / `mtk-su`)** tam uyumludur.
 
 ## İndirme (İmzalı APK)
 
-- **Son Sürüm (`v2.1.0`):** [OTGToolkit-v2.1.0-release.apk](https://github.com/ParongUs/otg-toolkit/raw/main/releases/OTGToolkit-v2.1.0-release.apk)
-- **SHA-256:** `df8abf2cad8114fcd5800c3fc0ef19c1fb59f688018660d24107daf6a9f0e755`
+- **Son Sürüm (`v2.2.0`):** [OTGToolkit-v2.2.0-release.apk](https://github.com/ParongUs/otg-toolkit/raw/main/releases/OTGToolkit-v2.2.0-release.apk)
+- **SHA-256:** `830b7355536b16d1988183f8195a66c05fbd2d91208c9514035a77bc59a39af3`
 
-## v2.1.0 Yenilikleri
+## v2.2.0 Yenilikleri
 
-- **Miuix / HyperOS 4 Arayüzü:** Saf OLED siyah (`#000000`) arka plan, kenarsız 24dp mat koyu kartlar, büyük yeşil onaylı üst durum kartı, üstte ortalanmış başlık + dairesel cam hızlı kontrol butonu, altta yüzen sıvı-cam hap navigasyon çubuğu (canlı mavi USB cihaz sayacı rozetiyle) ve hap şeklinde sekme anahtarları. Klavye açıldığında alt yüzen menü otomatik gizlenir.
-- **Legacy iOS Kit Güncelleme Takılma Düzeltmesi:**
-  - `git clone --depth 1` yerine `--filter=blob:none` (shallow olmayan) kısmi klonlama + HTTP/1.1 + 30sn düşük hız zaman aşımı + `tr '\r' '\n'` ile canlı yüzde çıktısı eklendi.
-  - `saved/firstrun` ön-oluşturma ile `restore.sh`'nin `apt install zenity` / `add-apt-repository` adımında kilitlenmesi engellendi.
+- **Özgün HyperOS 4 / Miuix Tarzı Ana Ekran:** Saf OLED siyah zemin, kenarsız 24dp mat kartlar ve yüzen cam hap alt menü korunarak **OTG Toolkit'e özgü** yerleşim tasarlandı: en üstte canlı **USB OTG Merkezi** (bağlı cihazlar doğrudan burada görünür), altında 2x2 **Bento Araç Kartları** (`Samsung Suite`, `iOS Pro`, `ADB & Fastboot`, `PTY Terminal`) ve en altta 3'lü etkileşimli **Çalışma Ortamı** şeridi (`Temp Root`, `SELinux`, `Chroot`).
+- **Üst Başlık:** HyperOS 4 tarzı sola hizalı büyük başlık + kompakt canlı Root rozeti + dairesel cam hızlı kontrol butonu.
+- **Legacy iOS Kit Güncelleme Takılma Düzeltmesi:** `--filter=blob:none`, HTTP/1.1, düşük hız zaman aşımı, canlı yüzde akışı ve `saved/firstrun` ön-oluşturma.
 
 ## v2.0.0 Özellikleri
 

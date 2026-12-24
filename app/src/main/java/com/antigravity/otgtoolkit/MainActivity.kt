@@ -236,8 +236,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    fun updateRootPill(@Suppress("UNUSED_PARAMETER") status: RootStatus) {
-        // Root status is prominently presented in the Miuix Home Hero Status Card
+    fun updateRootPill(status: RootStatus) {
+        if (status.hasRoot) {
+            binding.tvHeaderRootBadge.text = "● ${status.rootBinary.substringAfterLast('/')}"
+            binding.tvHeaderRootBadge.setTextColor(ContextCompat.getColor(this, R.color.accent_green))
+            binding.tvHeaderRootBadge.setBackgroundResource(R.drawable.bg_pill_green)
+        } else {
+            binding.tvHeaderRootBadge.text = "● Root Yok"
+            binding.tvHeaderRootBadge.setTextColor(ContextCompat.getColor(this, R.color.accent_red))
+            binding.tvHeaderRootBadge.setBackgroundResource(R.drawable.bg_pill_red)
+        }
     }
 
     fun refreshRootPill() {
