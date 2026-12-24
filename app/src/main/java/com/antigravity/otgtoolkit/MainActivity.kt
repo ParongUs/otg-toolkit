@@ -18,8 +18,8 @@ import com.antigravity.otgtoolkit.core.UsbDeviceInspector
 import com.antigravity.otgtoolkit.databinding.ActivityMainBinding
 import com.antigravity.otgtoolkit.ui.AndroidToolsFragment
 import com.antigravity.otgtoolkit.ui.DevicesFragment
-import com.antigravity.otgtoolkit.ui.IosKitFragment
-import com.antigravity.otgtoolkit.ui.OdinFragment
+import com.antigravity.otgtoolkit.ui.IosSuiteFragment
+import com.antigravity.otgtoolkit.ui.SamsungSuiteFragment
 import com.antigravity.otgtoolkit.ui.TerminalFragment
 import kotlinx.coroutines.launch
 
@@ -31,8 +31,8 @@ class MainActivity : AppCompatActivity() {
 
     private val devicesFragment = DevicesFragment()
     private val androidToolsFragment = AndroidToolsFragment()
-    private val odinFragment = OdinFragment()
-    private val iosKitFragment = IosKitFragment()
+    private val samsungSuiteFragment = SamsungSuiteFragment()
+    private val iosSuiteFragment = IosSuiteFragment()
     private val terminalFragment = TerminalFragment()
 
     private var activeFragment: Fragment = devicesFragment
@@ -54,8 +54,8 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             supportFragmentManager.beginTransaction()
                 .add(R.id.fragmentContainer, terminalFragment, "terminal").hide(terminalFragment)
-                .add(R.id.fragmentContainer, iosKitFragment, "ios").hide(iosKitFragment)
-                .add(R.id.fragmentContainer, odinFragment, "odin").hide(odinFragment)
+                .add(R.id.fragmentContainer, iosSuiteFragment, "ios").hide(iosSuiteFragment)
+                .add(R.id.fragmentContainer, samsungSuiteFragment, "samsung").hide(samsungSuiteFragment)
                 .add(R.id.fragmentContainer, androidToolsFragment, "android").hide(androidToolsFragment)
                 .add(R.id.fragmentContainer, devicesFragment, "devices")
                 .commit()
@@ -66,8 +66,8 @@ class MainActivity : AppCompatActivity() {
             val target = when (item.itemId) {
                 R.id.nav_devices -> devicesFragment
                 R.id.nav_android -> androidToolsFragment
-                R.id.nav_odin -> odinFragment
-                R.id.nav_ios -> iosKitFragment
+                R.id.nav_odin -> samsungSuiteFragment
+                R.id.nav_ios -> iosSuiteFragment
                 R.id.nav_terminal -> terminalFragment
                 else -> devicesFragment
             }
@@ -103,6 +103,16 @@ class MainActivity : AppCompatActivity() {
         activeFragment = target
     }
 
+    fun navigateToNavItem(navItemId: Int, subTabIndex: Int? = null) {
+        binding.bottomNav.selectedItemId = navItemId
+        if (subTabIndex != null) {
+            when (navItemId) {
+                R.id.nav_odin -> samsungSuiteFragment.selectTab(subTabIndex)
+                R.id.nav_ios -> iosSuiteFragment.selectTab(subTabIndex)
+            }
+        }
+    }
+
     fun openInTerminal(request: TerminalLaunchRequest) {
         binding.bottomNav.selectedItemId = R.id.nav_terminal
         switchFragment(terminalFragment)
@@ -111,11 +121,13 @@ class MainActivity : AppCompatActivity() {
 
     fun updateRootPill(status: RootStatus) {
         if (status.hasRoot) {
-            binding.tvRootPill.text = "ROOT: ${status.rootBinary}"
+            binding.tvRootPill.text = "● ROOT: ${status.rootBinary.substringAfterLast('/')}"
             binding.tvRootPill.setTextColor(ContextCompat.getColor(this, R.color.accent_green))
+            binding.tvRootPill.setBackgroundResource(R.drawable.bg_pill_green)
         } else {
-            binding.tvRootPill.text = "ROOT YOK"
+            binding.tvRootPill.text = "● ROOT YOK"
             binding.tvRootPill.setTextColor(ContextCompat.getColor(this, R.color.accent_red))
+            binding.tvRootPill.setBackgroundResource(R.drawable.bg_pill_red)
         }
     }
 

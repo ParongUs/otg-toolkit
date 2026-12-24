@@ -1,11 +1,17 @@
 package com.antigravity.otgtoolkit.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
+import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.antigravity.otgtoolkit.R
@@ -29,6 +35,7 @@ class TerminalFragment : Fragment() {
 
     private var activeProcess: Process? = null
     private var outputStream: OutputStream? = null
+    private val writeLock = Any()
     private var readerJob: Job? = null
     private val rawBuffer = StringBuilder()
 
@@ -81,14 +88,48 @@ class TerminalFragment : Fragment() {
             )
         }
 
+        binding.btnTermSyslog.setOnClickListener {
+            launchSession(
+                TerminalLaunchRequest(
+                    "iOS Canlı Syslog",
+                    container.iosToolbox.buildLiveSyslogCommand(),
+                    asRoot = true
+                )
+            )
+        }
+
         binding.btnTermKill.setOnClickListener {
             stopActiveSession()
             appendRaw("\n[Oturum kullanıcı tarafından sonlandırıldı]\n")
         }
 
+        binding.btnTermCopy.setOnClickListener {
+            val cm = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("OTG Toolkit Terminal", binding.tvTermOutput.text.toString()))
+            Toast.makeText(requireContext(), "Terminal çıktısı kopyalandı", Toast.LENGTH_SHORT).show()
+        }
+
         binding.btnTermSend.setOnClickListener { sendInputLine() }
-        binding.etTermInput.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_SEND) {
+
+        // Handle every IME action and physical/soft Enter key reliably across all Android keyboards
+        binding.etTermInput.setOnEditorActionListener { _, actionId, event ->
+            val isEnterAction = actionId == EditorInfo.IME_ACTION_SEND ||
+                actionId == EditorInfo.IME_ACTION_DONE ||
+                actionId == EditorInfo.IME_ACTION_GO ||
+                actionId == EditorInfo.IME_NULL
+            val isEnterKey = event != null && event.keyCode == KeyEvent.KEYCODE_ENTER
+            if (isEnterAction || isEnterKey) {
+                if (event == null || event.action == KeyEvent.ACTION_DOWN) {
+                    sendInputLine()
+                }
+                true
+            } else {
+                false
+            }
+        }
+
+        binding.etTermInput.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN) {
                 sendInputLine()
                 true
             } else {
@@ -105,18 +146,21 @@ class TerminalFragment : Fragment() {
 
     private fun setupVirtualKeys() {
         val keys: List<Pair<String, () -> Unit>> = listOf(
+            "Enter" to { sendRawBytes("\n".toByteArray(), showHint = "↵") },
+            "y" to { sendRawBytes("y\n".toByteArray(), showHint = "y") },
+            "n" to { sendRawBytes("n\n".toByteArray(), showHint = "n") },
+            "1" to { sendRawBytes("1\n".toByteArray(), showHint = "1") },
+            "2" to { sendRawBytes("2\n".toByteArray(), showHint = "2") },
+            "3" to { sendRawBytes("3\n".toByteArray(), showHint = "3") },
+            "4" to { sendRawBytes("4\n".toByteArray(), showHint = "4") },
+            "5" to { sendRawBytes("5\n".toByteArray(), showHint = "5") },
+            "6" to { sendRawBytes("6\n".toByteArray(), showHint = "6") },
+            "↑" to { sendRawBytes("\u001B[A".toByteArray()) },
+            "↓" to { sendRawBytes("\u001B[B".toByteArray()) },
             "Ctrl+C" to { sendRawBytes(byteArrayOf(3)) },
-            "Enter" to { sendRawBytes("\n".toByteArray()) },
             "ESC" to { sendRawBytes(byteArrayOf(27)) },
             "Tab" to { sendRawBytes("\t".toByteArray()) },
-            "y" to { sendRawBytes("y\n".toByteArray()) },
-            "n" to { sendRawBytes("n\n".toByteArray()) },
-            "1" to { sendRawBytes("1\n".toByteArray()) },
-            "2" to { sendRawBytes("2\n".toByteArray()) },
-            "3" to { sendRawBytes("3\n".toByteArray()) },
-            "4" to { sendRawBytes("4\n".toByteArray()) },
-            "5" to { sendRawBytes("5\n".toByteArray()) },
-            "Clear" to {
+            "Temizle" to {
                 rawBuffer.setLength(0)
                 binding.tvTermOutput.text = ""
             }
@@ -131,14 +175,18 @@ class TerminalFragment : Fragment() {
         for ((label, action) in keys) {
             val btn = MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                 text = label
-                textSize = 11f
+                textSize = 11.5f
                 minWidth = 0
                 minimumWidth = 0
                 minHeight = 0
-                minimumHeight = 84
-                setPadding(22, 6, 22, 6)
+                minimumHeight = 86
+                cornerRadius = 22
+                setPadding(24, 6, 24, 6)
                 layoutParams = lp
-                setOnClickListener { action() }
+                setOnClickListener {
+                    action()
+                    binding.etTermInput.requestFocus()
+                }
             }
             binding.virtualKeysContainer.addView(btn)
         }
@@ -148,7 +196,7 @@ class TerminalFragment : Fragment() {
         stopActiveSession()
         rawBuffer.setLength(0)
         binding.tvTermOutput.text = ""
-        binding.tvTermSessionStatus.text = "Oturum: ${request.title} (Çalışıyor)"
+        setSessionStatus("● Oturum: ${request.title} (Çalışıyor)", R.color.accent_green)
         appendRaw("=== ${request.title} başlatılıyor ===\n")
 
         readerJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
@@ -158,7 +206,9 @@ class TerminalFragment : Fragment() {
                     initialCommand = request.command.ifBlank { null }
                 )
                 activeProcess = proc
-                outputStream = proc.outputStream
+                synchronized(writeLock) {
+                    outputStream = proc.outputStream
+                }
 
                 val buf = ByteArray(4096)
                 val input = proc.inputStream
@@ -166,6 +216,12 @@ class TerminalFragment : Fragment() {
                     val read = input.read(buf)
                     if (read == -1) break
                     val chunk = String(buf, 0, read, Charsets.UTF_8)
+
+                    // Automatically reply to ANSI DSR cursor-position query (ESC[6n) so TUI menus never hang
+                    if (chunk.contains("\u001B[6n")) {
+                        sendRawBytesImmediate("\u001B[24;1R".toByteArray(Charsets.US_ASCII))
+                    }
+
                     withContext(Dispatchers.Main) {
                         appendRaw(chunk)
                     }
@@ -173,30 +229,72 @@ class TerminalFragment : Fragment() {
                 val code = proc.waitFor()
                 withContext(Dispatchers.Main) {
                     appendRaw("\n[Oturum sona erdi, exit=$code]\n")
-                    binding.tvTermSessionStatus.text = "Oturum: Kapalı (exit=$code)"
+                    setSessionStatus("● Oturum: Kapalı (exit=$code)", R.color.text_secondary)
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     appendRaw("\n[Hata: ${e.message}]\n")
-                    binding.tvTermSessionStatus.text = "Oturum: Hata"
+                    setSessionStatus("● Oturum: Hata", R.color.accent_red)
                 }
             }
         }
     }
 
+    private fun setSessionStatus(text: String, colorRes: Int) {
+        val b = _binding ?: return
+        b.tvTermSessionStatus.text = text
+        b.tvTermSessionStatus.setTextColor(ContextCompat.getColor(requireContext(), colorRes))
+    }
+
     private fun sendInputLine() {
         val text = binding.etTermInput.text.toString()
         binding.etTermInput.setText("")
+        binding.etTermInput.requestFocus()
+        if (outputStream == null) {
+            Toast.makeText(requireContext(), "Önce yukarıdan bir oturum başlatın.", Toast.LENGTH_SHORT).show()
+            return
+        }
         sendRawBytes((text + "\n").toByteArray(Charsets.UTF_8))
     }
 
-    private fun sendRawBytes(bytes: ByteArray) {
-        val out = outputStream ?: return
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+    private fun sendRawBytesImmediate(bytes: ByteArray) {
+        synchronized(writeLock) {
             try {
-                out.write(bytes)
-                out.flush()
+                outputStream?.write(bytes)
+                outputStream?.flush()
             } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun sendRawBytes(bytes: ByteArray, showHint: String? = null) {
+        if (outputStream == null) {
+            Toast.makeText(requireContext(), "Aktif oturum yok.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            var errorMsg: String? = null
+            synchronized(writeLock) {
+                try {
+                    val out = outputStream
+                    if (out != null) {
+                        out.write(bytes)
+                        out.flush()
+                    } else {
+                        errorMsg = "Oturum akışı kapalı."
+                    }
+                } catch (e: Exception) {
+                    errorMsg = e.message ?: "Giriş gönderilemedi"
+                }
+            }
+            if (errorMsg != null) {
+                withContext(Dispatchers.Main) {
+                    appendRaw("\n[Giriş hatası: $errorMsg]\n")
+                }
+            } else if (showHint != null && activeProcess?.isAlive != true) {
+                withContext(Dispatchers.Main) {
+                    appendRaw("\n[Oturum kapalı — '$showHint' gönderilemedi]\n")
+                }
             }
         }
     }
@@ -204,17 +302,21 @@ class TerminalFragment : Fragment() {
     private fun stopActiveSession() {
         readerJob?.cancel()
         readerJob = null
-        try {
-            outputStream?.close()
-        } catch (_: Exception) {
+        synchronized(writeLock) {
+            try {
+                outputStream?.close()
+            } catch (_: Exception) {
+            }
+            outputStream = null
         }
-        outputStream = null
         try {
             activeProcess?.destroyForcibly()
         } catch (_: Exception) {
         }
         activeProcess = null
-        _binding?.tvTermSessionStatus?.text = "Oturum: Kapalı"
+        if (_binding != null && isAdded) {
+            setSessionStatus("● Oturum: Kapalı", R.color.text_secondary)
+        }
     }
 
     private fun appendRaw(chunk: String) {

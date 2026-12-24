@@ -5,22 +5,19 @@
     android:layout_height="match_parent"
     android:background="@color/bg_dark"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:padding="12dp">
 
     <!-- Status + Setup Card -->
     <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.OTGToolkit.Card"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:cardBackgroundColor="@color/surface_dark"
-        app:cardCornerRadius="12dp"
-        app:strokeColor="@color/stroke_subtle"
-        app:strokeWidth="1dp">
+        android:layout_height="wrap_content">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="14dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -32,27 +29,29 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Legacy iOS Kit (Ubuntu ARM64 Chroot)"
+                    android:text="Legacy iOS Kit (Ubuntu ARM64)"
                     android:textColor="@color/text_primary"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/btnRefreshIosStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingHorizontal="8dp"
+                    android:background="@drawable/bg_pill_purple"
+                    android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
                     android:text="Yenile"
-                    android:textColor="@color/accent_cyan"
-                    android:textSize="12sp" />
+                    android:textColor="@color/accent_purple"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/tvIosEnvStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="6dp"
                 android:fontFamily="monospace"
                 android:text="Ortam kontrol ediliyor..."
                 android:textColor="@color/text_secondary"
@@ -61,15 +60,15 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnInstallLikEnv"
-                    style="@style/Widget.OTGToolkit.ActionButton"
+                    style="@style/Widget.OTGToolkit.PurpleActionButton"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:text="1. Ortamı Kur" />
 
@@ -93,7 +92,7 @@
                     style="@style/Widget.OTGToolkit.ActionButton"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:text="Chroot Bağla" />
 
@@ -114,13 +113,13 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnLaunchRestoreSh"
+                    style="@style/Widget.OTGToolkit.PrimaryButton"
                     android:layout_width="0dp"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1.4"
                     android:text="./restore.sh Başlat"
-                    android:textSize="12sp"
-                    app:cornerRadius="10dp" />
+                    app:backgroundTint="@color/accent_purple" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnOpenChrootShell"
@@ -132,9 +131,19 @@
             </LinearLayout>
 
             <CheckBox
+                android:id="@+id/cbUseOldMenu"
+                android:layout_width="match_parent"
+                android:layout_height="30dp"
+                android:layout_marginTop="4dp"
+                android:checked="true"
+                android:text="Numaralı menü (--old-menu • sorunsuz yazı girişi)"
+                android:textColor="@color/text_primary"
+                android:textSize="11sp" />
+
+            <CheckBox
                 android:id="@+id/cbDisableUsbmuxd"
                 android:layout_width="match_parent"
-                android:layout_height="32dp"
+                android:layout_height="30dp"
                 android:text="restore.sh başlatırken --disable-usbmuxd ekle"
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp" />
@@ -145,7 +154,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="8dp"
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
@@ -153,7 +162,7 @@
             style="@style/Widget.OTGToolkit.ActionButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:text="ideviceinfo" />
 
@@ -162,7 +171,7 @@
             style="@style/Widget.OTGToolkit.ActionButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:text="irecovery -q" />
 
@@ -186,7 +195,7 @@
             style="@style/Widget.OTGToolkit.ActionButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:text="Recovery Gir" />
 
@@ -195,13 +204,13 @@
             style="@style/Widget.OTGToolkit.ActionButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:text="Recovery Çık" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGasterPwn"
-            style="@style/Widget.OTGToolkit.ActionButton"
+            style="@style/Widget.OTGToolkit.PurpleActionButton"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -211,17 +220,16 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
+            style="@style/Widget.OTGToolkit.SectionOverline"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Legacy iOS Kit Çıktısı"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp" />
+            android:text="LEGACY iOS KİT ÇIKTISI" />
 
         <TextView
             android:id="@+id/btnIosPair"
@@ -231,7 +239,8 @@
             android:paddingVertical="4dp"
             android:text="Eşleştir (Pair)"
             android:textColor="@color/accent_green"
-            android:textSize="11sp" />
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/btnClearIosLog"
@@ -250,15 +259,15 @@
         android:layout_height="0dp"
         android:layout_marginTop="4dp"
         android:layout_weight="1"
-        android:background="@color/bg_terminal"
-        android:padding="10dp">
+        android:background="@drawable/bg_terminal_box"
+        android:padding="12dp">
 
         <TextView
             android:id="@+id/tvIosConsole"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
-            android:text="Legacy iOS Kit için önce '1. Ortamı Kur' butonuna basın (temp root gereklidir).\n"
+            android:text="Legacy iOS Kit için önce '1. Ortamı Kur' butonuna basın (temp root gereklidir).\n• Terminalde klavye girişi için '--old-menu' ve Python 3 PTY köprüsü varsayılan olarak aktiftir.\n"
             android:textColor="@color/text_terminal"
             android:textIsSelectable="true"
             android:textSize="11sp" />

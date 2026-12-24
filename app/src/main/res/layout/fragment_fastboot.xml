@@ -4,105 +4,118 @@
     android:layout_height="match_parent"
     android:background="@color/bg_dark"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:padding="12dp">
 
-    <TextView
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.OTGToolkit.Card"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Fastboot Tools (v37.0.0)"
-        android:textColor="@color/text_primary"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+        android:layout_height="wrap_content">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:orientation="horizontal">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFbDevices"
-            style="@style/Widget.OTGToolkit.ActionButton"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:text="Cihazlar" />
+            android:orientation="vertical"
+            android:padding="14dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFbGetvar"
-            style="@style/Widget.OTGToolkit.ActionButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:text="getvar all" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Fastboot Tools (v37.0.0)"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFbReboot"
-            style="@style/Widget.OTGToolkit.ActionButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Reboot" />
-    </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFbDevices"
+                    style="@style/Widget.OTGToolkit.GreenActionButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="Cihazlar" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFbFlash"
-            style="@style/Widget.OTGToolkit.ActionButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:text="Flash .img" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFbGetvar"
+                    style="@style/Widget.OTGToolkit.ActionButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="getvar all" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFbBootImg"
-            style="@style/Widget.OTGToolkit.ActionButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:text="Boot .img" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFbReboot"
+                    style="@style/Widget.OTGToolkit.ActionButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Reboot" />
+            </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFbSlot"
-            style="@style/Widget.OTGToolkit.ActionButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Slot A/B" />
-    </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFbFlash"
+                    style="@style/Widget.OTGToolkit.ActionButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="Flash .img" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFbOemInfo"
-            style="@style/Widget.OTGToolkit.ActionButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:text="OEM Info" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFbBootImg"
+                    style="@style/Widget.OTGToolkit.ActionButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="Boot .img" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFbUnlock"
-            style="@style/Widget.OTGToolkit.DangerButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Bootloader Unlock" />
-    </LinearLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFbSlot"
+                    style="@style/Widget.OTGToolkit.ActionButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Slot A/B" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFbOemInfo"
+                    style="@style/Widget.OTGToolkit.ActionButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="OEM Info" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFbUnlock"
+                    style="@style/Widget.OTGToolkit.DangerButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Bootloader Unlock" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <!-- Custom Fastboot command bar -->
     <LinearLayout
@@ -117,20 +130,20 @@
             android:layout_width="0dp"
             android:layout_height="42dp"
             android:layout_weight="1"
-            android:background="@color/bg_terminal"
+            android:background="@drawable/bg_input_field"
             android:fontFamily="monospace"
             android:hint="fastboot argümanları (örn: getvar current-slot)"
             android:imeOptions="actionSend"
             android:inputType="textNoSuggestions"
-            android:paddingHorizontal="10dp"
+            android:paddingHorizontal="12dp"
             android:singleLine="true"
             android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_secondary"
+            android:textColorHint="@color/text_muted"
             android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRunFb"
-            style="@style/Widget.OTGToolkit.ActionButton"
+            style="@style/Widget.OTGToolkit.GreenActionButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
@@ -145,12 +158,11 @@
         android:orientation="horizontal">
 
         <TextView
+            style="@style/Widget.OTGToolkit.SectionOverline"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Fastboot Çıktısı"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp" />
+            android:text="FASTBOOT ÇIKTISI" />
 
         <TextView
             android:id="@+id/btnCopyFbLog"
@@ -160,7 +172,8 @@
             android:paddingVertical="4dp"
             android:text="Kopyala"
             android:textColor="@color/accent_cyan"
-            android:textSize="11sp" />
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/btnClearFbLog"
@@ -179,8 +192,8 @@
         android:layout_height="0dp"
         android:layout_marginTop="4dp"
         android:layout_weight="1"
-        android:background="@color/bg_terminal"
-        android:padding="10dp">
+        android:background="@drawable/bg_terminal_box"
+        android:padding="12dp">
 
         <TextView
             android:id="@+id/tvFbConsole"

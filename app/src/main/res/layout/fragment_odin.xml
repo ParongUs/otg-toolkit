@@ -5,22 +5,19 @@
     android:layout_height="match_parent"
     android:background="@color/bg_dark"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:padding="12dp">
 
     <!-- Status + Engine Controls -->
     <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.OTGToolkit.Card"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:cardBackgroundColor="@color/surface_dark"
-        app:cardCornerRadius="12dp"
-        app:strokeColor="@color/stroke_subtle"
-        app:strokeWidth="1dp">
+        android:layout_height="wrap_content">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="14dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -32,27 +29,29 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Samsung Odin / Heimdall"
+                    android:text="Samsung Odin / Heimdall Flasher"
                     android:textColor="@color/text_primary"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/btnOdinRefresh"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingHorizontal="8dp"
+                    android:background="@drawable/bg_pill_blue"
+                    android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
                     android:text="Yenile"
-                    android:textColor="@color/accent_cyan"
-                    android:textSize="12sp" />
+                    android:textColor="@color/accent_blue"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/tvOdinStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="6dp"
                 android:fontFamily="monospace"
                 android:text="Samsung Download Mode kontrol ediliyor..."
                 android:textColor="@color/text_secondary"
@@ -62,15 +61,15 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnOdinHandshake"
-                    style="@style/Widget.OTGToolkit.ActionButton"
+                    style="@style/Widget.OTGToolkit.BlueActionButton"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:text="Algıla (USB)" />
 
@@ -79,7 +78,7 @@
                     style="@style/Widget.OTGToolkit.ActionButton"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:text="PIT Oku" />
 
@@ -106,7 +105,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="4dp"
                     android:layout_weight="1"
-                    android:text="BL Seç" />
+                    android:text="BL" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSlotAp"
@@ -115,7 +114,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="4dp"
                     android:layout_weight="1"
-                    android:text="AP Seç" />
+                    android:text="AP" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSlotCp"
@@ -124,7 +123,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="4dp"
                     android:layout_weight="1"
-                    android:text="CP Seç" />
+                    android:text="CP" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSlotCsc"
@@ -132,17 +131,20 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="CSC Seç" />
+                    android:text="CSC" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/tvSelectedSlots"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_input_field"
                 android:fontFamily="monospace"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="8dp"
                 android:text="Seçili slot yok (.tar / .tar.md5 / .img)"
-                android:textColor="@color/accent_cyan"
+                android:textColor="@color/accent_blue"
                 android:textSize="11sp" />
 
             <LinearLayout
@@ -167,7 +169,7 @@
                     android:layout_height="wrap_content"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="4dp"
-                    android:text="Slotları Temizle"
+                    android:text="Temizle"
                     android:textColor="@color/accent_amber"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -181,13 +183,13 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnOdinFlashSlots"
+                    style="@style/Widget.OTGToolkit.PrimaryButton"
                     android:layout_width="0dp"
                     android:layout_height="44dp"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1.3"
-                    android:text="Slotları Flashla (Heimdall)"
-                    android:textSize="11sp"
-                    app:cornerRadius="10dp" />
+                    android:text="Slotları Flashla"
+                    app:backgroundTint="@color/accent_blue" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnOdinFlashSingleUsb"
@@ -209,7 +211,7 @@
                     style="@style/Widget.OTGToolkit.ActionButton"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:text="Heimdall Kur (Chroot)" />
 
@@ -228,29 +230,29 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <EditText
             android:id="@+id/etOdinCommand"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="42dp"
             android:layout_weight="1"
-            android:background="@color/bg_terminal"
+            android:background="@drawable/bg_input_field"
             android:fontFamily="monospace"
             android:hint="heimdall argümanları (örn: print-pit --no-reboot)"
             android:imeOptions="actionSend"
             android:inputType="textNoSuggestions"
-            android:paddingHorizontal="10dp"
+            android:paddingHorizontal="12dp"
             android:singleLine="true"
             android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_secondary"
+            android:textColorHint="@color/text_muted"
             android:textSize="12sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRunOdinCmd"
-            style="@style/Widget.OTGToolkit.ActionButton"
+            style="@style/Widget.OTGToolkit.BlueActionButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
@@ -260,17 +262,16 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
+            style="@style/Widget.OTGToolkit.SectionOverline"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Odin / Heimdall Çıktısı"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp" />
+            android:text="ODİN / HEİMDALL ÇIKTISI" />
 
         <TextView
             android:id="@+id/btnClearOdinLog"
@@ -289,8 +290,8 @@
         android:layout_height="0dp"
         android:layout_marginTop="4dp"
         android:layout_weight="1"
-        android:background="@color/bg_terminal"
-        android:padding="10dp">
+        android:background="@drawable/bg_terminal_box"
+        android:padding="12dp">
 
         <TextView
             android:id="@+id/tvOdinConsole"

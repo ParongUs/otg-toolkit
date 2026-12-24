@@ -2,8 +2,10 @@ package com.antigravity.otgtoolkit.core
 
 import android.content.Context
 import com.antigravity.otgtoolkit.tools.AdbFastbootManager
+import com.antigravity.otgtoolkit.tools.IosToolboxManager
 import com.antigravity.otgtoolkit.tools.LegacyIosKitManager
 import com.antigravity.otgtoolkit.tools.OdinManager
+import com.antigravity.otgtoolkit.tools.SamsungToolsManager
 
 data class TerminalLaunchRequest(
     val title: String,
@@ -19,6 +21,8 @@ class ToolkitContainer(context: Context) {
     val adbFastboot = AdbFastbootManager(appContext, rootExecutor, prefs)
     val legacyIosKit = LegacyIosKitManager(appContext, rootExecutor, prefs)
     val odinManager = OdinManager(appContext, rootExecutor, legacyIosKit)
+    val samsungTools = SamsungToolsManager(appContext, adbFastboot)
+    val iosToolbox = IosToolboxManager(appContext, legacyIosKit)
 
     companion object {
         @Volatile

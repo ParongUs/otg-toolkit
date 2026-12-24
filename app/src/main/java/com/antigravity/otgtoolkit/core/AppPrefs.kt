@@ -19,9 +19,14 @@ class AppPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_DISABLE_LIK_USBMUXD, false)
         set(value) = prefs.edit().putBoolean(KEY_DISABLE_LIK_USBMUXD, value).apply()
 
+    var useLikOldMenu: Boolean
+        get() = prefs.getBoolean(KEY_LIK_OLD_MENU, true)
+        set(value) = prefs.edit().putBoolean(KEY_LIK_OLD_MENU, value).apply()
+
     companion object {
         private const val KEY_ROOT_CMD = "custom_root_cmd"
         private const val KEY_USE_ROOT_ADB = "use_root_adb_fastboot"
         private const val KEY_DISABLE_LIK_USBMUXD = "disable_lik_usbmuxd"
+        private const val KEY_LIK_OLD_MENU = "lik_use_old_menu"
     }
 }

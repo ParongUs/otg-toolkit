@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_dark"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:padding="10dp">
 
     <!-- Session Preset Bar -->
     <HorizontalScrollView
@@ -18,11 +19,19 @@
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTermLik"
+                style="@style/Widget.OTGToolkit.PurpleActionButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:text="Legacy iOS Kit" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTermRoot"
                 style="@style/Widget.OTGToolkit.ActionButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
+                android:layout_marginEnd="6dp"
                 android:text="Root Shell" />
 
             <com.google.android.material.button.MaterialButton
@@ -30,24 +39,24 @@
                 style="@style/Widget.OTGToolkit.ActionButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
+                android:layout_marginEnd="6dp"
                 android:text="Ubuntu Chroot" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnTermLik"
-                style="@style/Widget.OTGToolkit.ActionButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:text="Legacy iOS Kit" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTermAdb"
                 style="@style/Widget.OTGToolkit.ActionButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
+                android:layout_marginEnd="6dp"
                 android:text="ADB Shell" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTermSyslog"
+                style="@style/Widget.OTGToolkit.GreenActionButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:text="iOS Syslog" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTermKill"
@@ -58,15 +67,36 @@
         </LinearLayout>
     </HorizontalScrollView>
 
-    <TextView
-        android:id="@+id/tvTermSessionStatus"
+    <!-- Terminal Window Header -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:fontFamily="monospace"
-        android:text="Oturum: Kapalı"
-        android:textColor="@color/accent_cyan"
-        android:textSize="11sp" />
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvTermSessionStatus"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="monospace"
+            android:text="● Oturum: Kapalı"
+            android:textColor="@color/text_secondary"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnTermCopy"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="3dp"
+            android:text="Kopyala"
+            android:textColor="@color/accent_cyan"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <!-- Terminal Output -->
     <ScrollView
@@ -75,15 +105,16 @@
         android:layout_height="0dp"
         android:layout_marginTop="4dp"
         android:layout_weight="1"
-        android:background="@color/bg_terminal"
-        android:padding="10dp">
+        android:background="@drawable/bg_terminal_box"
+        android:padding="12dp">
 
         <TextView
             android:id="@+id/tvTermOutput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
-            android:text="İnteraktif Terminal hazır. Yukarıdan bir oturum başlatın.\n"
+            android:lineSpacingExtra="2dp"
+            android:text="İnteraktif PTY Terminal hazır.\n• Legacy iOS Kit oturumu Python 3 PTY köprüsü + --old-menu ile anlık klavye girişini destekler.\n• Yukarıdan bir oturum başlatın.\n"
             android:textColor="@color/text_terminal"
             android:textIsSelectable="true"
             android:textSize="12sp" />
@@ -114,24 +145,24 @@
         <EditText
             android:id="@+id/etTermInput"
             android:layout_width="0dp"
-            android:layout_height="42dp"
+            android:layout_height="44dp"
             android:layout_weight="1"
-            android:background="@color/bg_terminal"
+            android:background="@drawable/bg_input_field"
             android:fontFamily="monospace"
-            android:hint="Komut veya menü seçimi yazın (Enter için boş gönder)..."
-            android:imeOptions="actionSend"
-            android:inputType="textNoSuggestions"
-            android:paddingHorizontal="10dp"
+            android:hint="Komut, menü numarası veya y/n yazın..."
+            android:imeOptions="actionSend|flagNoExtractUi"
+            android:inputType="textVisiblePassword|textNoSuggestions"
+            android:paddingHorizontal="12dp"
             android:singleLine="true"
             android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_secondary"
-            android:textSize="12sp" />
+            android:textColorHint="@color/text_muted"
+            android:textSize="12.5sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTermSend"
-            style="@style/Widget.OTGToolkit.ActionButton"
+            style="@style/Widget.OTGToolkit.PrimaryButton"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="44dp"
             android:layout_marginStart="6dp"
             android:text="Gönder" />
     </LinearLayout>

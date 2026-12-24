@@ -6,34 +6,75 @@
     android:background="@color/bg_dark"
     android:orientation="vertical">
 
+    <!-- Refined App Header -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="60dp"
         android:background="@color/surface_dark"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp">
 
-        <TextView
-            android:id="@+id/tvAppTitle"
+        <ImageView
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginEnd="10dp"
+            android:contentDescription="OTG Toolkit"
+            android:src="@drawable/ic_usb"
+            app:tint="@color/accent_cyan" />
+
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="OTG Toolkit"
-            android:textColor="@color/text_primary"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvAppTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="OTG Toolkit"
+                    android:textColor="@color/text_primary"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_pill_cyan"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="1dp"
+                    android:text="v2.0"
+                    android:textColor="@color/accent_cyan"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ADB • Fastboot • Samsung • iOS Pro"
+                android:textColor="@color/text_muted"
+                android:textSize="10.5sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvRootPill"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@color/surface_elevated"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
+            android:background="@drawable/bg_pill_amber"
+            android:paddingHorizontal="11dp"
+            android:paddingVertical="5dp"
             android:text="Root kontrol..."
             android:textColor="@color/accent_amber"
-            android:textSize="11sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -58,8 +99,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/surface_dark"
-        app:itemIconTint="@color/accent_cyan"
-        app:itemTextColor="@color/text_primary"
+        app:itemActiveIndicatorStyle="@style/Widget.OTGToolkit.BottomNavIndicator"
+        app:itemIconTint="@color/selector_bottom_nav"
+        app:itemTextColor="@color/selector_bottom_nav"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_menu" />
 

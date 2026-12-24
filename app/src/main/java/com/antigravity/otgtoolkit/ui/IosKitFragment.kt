@@ -35,6 +35,11 @@ class IosKitFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         container = ToolkitContainer.get(requireContext())
 
+        binding.cbUseOldMenu.isChecked = container.prefs.useLikOldMenu
+        binding.cbUseOldMenu.setOnCheckedChangeListener { _, checked ->
+            container.prefs.useLikOldMenu = checked
+        }
+
         binding.cbDisableUsbmuxd.isChecked = container.prefs.disableLikUsbmuxd
         binding.cbDisableUsbmuxd.setOnCheckedChangeListener { _, checked ->
             container.prefs.disableLikUsbmuxd = checked

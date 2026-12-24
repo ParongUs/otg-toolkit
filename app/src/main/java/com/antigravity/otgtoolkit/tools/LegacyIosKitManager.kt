@@ -136,7 +136,8 @@ class LegacyIosKitManager(
             apt-get install -y --no-install-recommends \
                 ca-certificates curl git libssl3 libzstd1 libusb-1.0-0 libcurl4 \
                 libreadline8 openssh-client patch python3 unzip usbmuxd usbutils \
-                xxd zip zlib1g sudo procps psmisc aria2 iproute2 iputils-ping heimdall-flash lz4
+                xxd zip zlib1g sudo procps psmisc aria2 iproute2 iputils-ping heimdall-flash lz4 \
+                libimobiledevice-utils
 
             if command -v ping >/dev/null 2>&1; then
                 chmod u+s "$(command -v ping)" 2>/dev/null || true
@@ -311,12 +312,14 @@ class LegacyIosKitManager(
 
     /**
      * Builds a shell command to start an interactive Ubuntu ARM64 chroot session
-     * wrapped with util-linux `script -qefc` so `isatty(0)` is true inside the Terminal tab.
+     * through an unbuffered Python 3 PTY bridge (fallback: util-linux `script`)
+     * so `isatty(0)` is true and keyboard input is delivered immediately without buffering.
      */
     fun buildInteractiveRestoreCommand(): String {
-        val chrootBin = rootExecutor.detectedChrootCmd.ifBlank { "chroot" }
-        val r = RootExecutor.shellQuote(rootfsPath)
-        val extraFlags = if (prefs.disableLikUsbmuxd) "--disable-usbmuxd" else ""
+        val flagList = mutableListOf<String>()
+        if (prefs.useLikOldMenu) flagList.add("--old-menu")
+        if (prefs.disableLikUsbmuxd) flagList.add("--disable-usbmuxd")
+        val extraFlags = flagList.joinToString(" ")
         val preflight =
             "if [ ! -f $likInsideChroot/resources/ssh_config ]; then " +
                 "mkdir -p $likInsideChroot/resources && " +
@@ -340,24 +343,50 @@ class LegacyIosKitManager(
                 "cd $likInsideChroot && ./restore.sh --run-as-root \$EXTRA; " +
             "fi"
 
-        return buildMountInlinePrefix() +
-            "$chrootBin $r /usr/bin/env -i " +
-            "HOME=/root USER=root TERM=xterm-256color " +
-            "PATH=$likBinPath:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin " +
-            "LD_LIBRARY_PATH=$likLibPath " +
-            "/usr/bin/script -qefc ${RootExecutor.shellQuote(preflight)} /dev/null"
+        return buildInteractiveChrootWrapper(preflight)
     }
 
     fun buildInteractiveChrootShellCommand(): String {
+        val shellCmd = "cd $likInsideChroot 2>/dev/null || cd /root; exec /bin/bash -l"
+        return buildInteractiveChrootWrapper(shellCmd)
+    }
+
+    fun buildInteractiveToolCommand(toolCommand: String, ensureUsbmuxd: Boolean = false): String {
+        val muxPrefix = if (ensureUsbmuxd) {
+            "if ! pgrep -f usbmuxd >/dev/null 2>&1; then " +
+                "rm -f /var/run/usbmuxd /run/usbmuxd 2>/dev/null || true; " +
+                "mkdir -p /var/run /run/usbmuxd; " +
+                "if [ -x $likBinPath/usbmuxd ]; then nohup $likBinPath/usbmuxd -f >/tmp/usbmuxd.log 2>&1 & " +
+                "else nohup /usr/sbin/usbmuxd -f >/tmp/usbmuxd.log 2>&1 & fi; " +
+                "sleep 1; " +
+            "fi; "
+        } else {
+            ""
+        }
+        return buildInteractiveChrootWrapper("$muxPrefix$toolCommand")
+    }
+
+    private fun buildInteractiveChrootWrapper(innerCmd: String): String {
         val chrootBin = rootExecutor.detectedChrootCmd.ifBlank { "chroot" }
         val r = RootExecutor.shellQuote(rootfsPath)
-        val shellCmd = "cd $likInsideChroot 2>/dev/null || cd /root; exec /bin/bash -l"
+        // Base64-encoded unbuffered Python 3 PTY bridge (zero newlines / zero nested quote hazards in mksh/su)
+        val pyRunnerB64 =
+            "aW1wb3J0IGVycm5vLGZjbnRsLG9zLHB0eSxzZWxlY3Qsc3RydWN0LHN5cyx0ZXJtaW9zCmNtZD1zeXMuYXJndlsxXQptLHM9cHR5Lm9wZW5wdHkoKQp0cnk6IGZjbnRsLmlvY3RsKHMsdGVybWlvcy5USU9DU1dJTlNaLHN0cnVjdC5wYWNrKCdISEhIJywzMiw5MCwwLDApKQpleGNlcHQgRXhjZXB0aW9uOiBwYXNzCnBpZD1vcy5mb3JrKCkKaWYgcGlkPT0wOgogb3Muc2V0c2lkKCkKIHRyeTogZmNudGwuaW9jdGwocyx0ZXJtaW9zLlRJT0NTQ1RUWSwwKQogZXhjZXB0IEV4Y2VwdGlvbjogcGFzcwogb3MuZHVwMihzLDApOyBvcy5kdXAyKHMsMSk7IG9zLmR1cDIocywyKTsgb3MuY2xvc2UobSkKIGlmIHM+Mjogb3MuY2xvc2UocykKIG9zLmV4ZWN2KCcvYmluL2Jhc2gnLFsnL2Jpbi9iYXNoJywnLWMnLGNtZF0pCm9zLmNsb3NlKHMpOyBvcGVuX2luPVRydWUKd2hpbGUgVHJ1ZToKIHJsaXN0PVttXSsoWzBdIGlmIG9wZW5faW4gZWxzZSBbXSkKIHRyeTogcmZkcyxfLF89c2VsZWN0LnNlbGVjdChybGlzdCxbXSxbXSwwLjIpCiBleGNlcHQgSW50ZXJydXB0ZWRFcnJvcjogY29udGludWUKIGlmIDAgaW4gcmZkczoKICB0cnk6CiAgIGQ9b3MucmVhZCgwLDEwMjQpCiAgIGlmIG5vdCBkOiBvcGVuX2luPUZhbHNlCiAgIGVsc2U6IG9zLndyaXRlKG0sZCkKICBleGNlcHQgT1NFcnJvcjogb3Blbl9pbj1GYWxzZQogaWYgbSBpbiByZmRzOgogIHRyeToKICAgbz1vcy5yZWFkKG0sNDA5NikKICAgaWYgbm90IG86IGJyZWFrCiAgIG9zLndyaXRlKDEsbykKICBleGNlcHQgT1NFcnJvcjogYnJlYWsKIHdwLHN0PW9zLndhaXRwaWQocGlkLG9zLldOT0hBTkcpCiBpZiB3cD09cGlkOgogIHdoaWxlIFRydWU6CiAgIHJmLF8sXz1zZWxlY3Quc2VsZWN0KFttXSxbXSxbXSwwLjA1KQogICBpZiBtIG5vdCBpbiByZjogYnJlYWsKICAgdHJ5OgogICAgbz1vcy5yZWFkKG0sNDA5NikKICAgIGlmIG5vdCBvOiBicmVhawogICAgb3Mud3JpdGUoMSxvKQogICBleGNlcHQgT1NFcnJvcjogYnJlYWsKICBzeXMuZXhpdChvcy53YWl0c3RhdHVzX3RvX2V4aXRjb2RlKHN0KSBpZiBoYXNhdHRyKG9zLCd3YWl0c3RhdHVzX3RvX2V4aXRjb2RlJykgZWxzZSAoc3Q+PjgpKQo="
+        val pyOneLiner = "import base64;exec(base64.b64decode('$pyRunnerB64'))"
+
+        val launcher =
+            "if command -v python3 >/dev/null 2>&1; then " +
+                "python3 -u -c ${RootExecutor.shellQuote(pyOneLiner)} ${RootExecutor.shellQuote(innerCmd)}; " +
+            "else " +
+                "/usr/bin/script -qefc ${RootExecutor.shellQuote(innerCmd)} /dev/null; " +
+            "fi"
+
         return buildMountInlinePrefix() +
             "$chrootBin $r /usr/bin/env -i " +
             "HOME=/root USER=root TERM=xterm-256color " +
             "PATH=$likBinPath:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin " +
             "LD_LIBRARY_PATH=$likLibPath " +
-            "/usr/bin/script -qefc ${RootExecutor.shellQuote(shellCmd)} /dev/null"
+            "/bin/bash -c ${RootExecutor.shellQuote(launcher)}"
     }
 
     private fun buildMountInlinePrefix(): String {
