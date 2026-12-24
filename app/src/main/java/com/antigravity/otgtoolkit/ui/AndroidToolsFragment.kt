@@ -47,6 +47,7 @@ class AndroidToolsFragment : Fragment() {
         val adb = childFragmentManager.findFragmentByTag("adb_child") ?: adbFragment
         val fb = childFragmentManager.findFragmentByTag("fb_child") ?: fastbootFragment
         childFragmentManager.beginTransaction()
+            .setCustomAnimations(R.anim.fade_slide_in, R.anim.fade_out)
             .apply {
                 if (showAdb) hide(fb).show(adb) else hide(adb).show(fb)
             }

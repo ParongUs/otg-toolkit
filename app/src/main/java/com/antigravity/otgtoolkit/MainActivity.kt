@@ -12,8 +12,6 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -23,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import com.antigravity.otgtoolkit.core.RootStatus
 import com.antigravity.otgtoolkit.core.TerminalLaunchRequest
 import com.antigravity.otgtoolkit.core.ToolkitContainer
+import com.antigravity.otgtoolkit.core.UiAnimations
 import com.antigravity.otgtoolkit.core.UsbDeviceInspector
 import com.antigravity.otgtoolkit.databinding.ActivityMainBinding
 import com.antigravity.otgtoolkit.ui.AndroidToolsFragment
@@ -78,11 +77,23 @@ class MainActivity : AppCompatActivity() {
         binding.navItemIos.setOnClickListener { selectNavTab(R.id.nav_ios) }
         binding.navItemTerminal.setOnClickListener { selectNavTab(R.id.nav_terminal) }
 
-        binding.btnTopQuickAction.setOnClickListener { showQuickPowerMenu() }
+        binding.tvHeaderRootBadge.setOnClickListener {
+            refreshRootPill()
+            if (devicesFragment.isAdded) devicesFragment.refreshAllFromHeader()
+        }
+
+        UiAnimations.applyPressScale(
+            binding.navItemHome,
+            binding.navItemAndroid,
+            binding.navItemSamsung,
+            binding.navItemIos,
+            binding.navItemTerminal,
+            downScale = 0.93f
+        )
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
             val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
-            binding.floatingNavBar.visibility = if (imeVisible) View.GONE else View.VISIBLE
+            UiAnimations.setFloatingBarVisible(binding.floatingNavBar, !imeVisible)
             ViewCompat.onApplyWindowInsets(v, insets)
         }
 
@@ -109,9 +120,9 @@ class MainActivity : AppCompatActivity() {
     private fun selectNavTab(navItemId: Int) {
         val (target, title) = when (navItemId) {
             R.id.nav_devices -> devicesFragment to "OTG Toolkit"
-            R.id.nav_android -> androidToolsFragment to "ADB & Fastboot"
-            R.id.nav_odin -> samsungSuiteFragment to "Samsung Suite"
-            R.id.nav_ios -> iosSuiteFragment to "iOS Pro"
+            R.id.nav_android -> androidToolsFragment to "ADB / Fastboot"
+            R.id.nav_odin -> samsungSuiteFragment to "Samsung"
+            R.id.nav_ios -> iosSuiteFragment to "iOS"
             R.id.nav_terminal -> terminalFragment to "Terminal"
             else -> devicesFragment to "OTG Toolkit"
         }
@@ -142,6 +153,7 @@ class MainActivity : AppCompatActivity() {
                 slot.icon.imageTintList = ColorStateList.valueOf(activeColor)
                 slot.label.setTextColor(activeColor)
                 slot.label.typeface = Typeface.DEFAULT_BOLD
+                UiAnimations.tabIconPop(slot.icon)
             } else {
                 slot.containerView.background = null
                 slot.icon.imageTintList = ColorStateList.valueOf(inactiveColor)
@@ -151,61 +163,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showQuickPowerMenu() {
-        val items = arrayOf(
-            "USB & Temp Root Yeniden Tara",
-            "SELinux Permissive (setenforce 0)",
-            "ADB Sunucusunu Yeniden Başlat",
-            "usbmuxd Servisini Yeniden Başlat",
-            "Bağlı Android: Download Mode (Odin)",
-            "Bağlı Android: Recovery Mode"
-        )
-        AlertDialog.Builder(this)
-            .setTitle("Hızlı Kontroller")
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> {
-                        if (devicesFragment.isAdded) devicesFragment.refreshAllFromHeader()
-                        Toast.makeText(this, "Sistem ve USB yeniden taranıyor...", Toast.LENGTH_SHORT).show()
-                    }
-                    1 -> lifecycleScope.launch {
-                        val res = container.rootExecutor.setSelinuxPermissive()
-                        Toast.makeText(this@MainActivity, "SELinux: ${res.output.trim()}", Toast.LENGTH_SHORT).show()
-                        if (devicesFragment.isAdded) devicesFragment.refreshAllFromHeader()
-                    }
-                    2 -> lifecycleScope.launch {
-                        container.adbFastboot.runAdb("kill-server")
-                        container.adbFastboot.runAdb("start-server")
-                        Toast.makeText(this@MainActivity, "ADB sunucusu sıfırlandı", Toast.LENGTH_SHORT).show()
-                    }
-                    3 -> lifecycleScope.launch {
-                        container.legacyIosKit.startUsbmuxd()
-                        Toast.makeText(this@MainActivity, "usbmuxd başlatıldı", Toast.LENGTH_SHORT).show()
-                    }
-                    4 -> lifecycleScope.launch {
-                        val code = container.samsungTools.rebootToMode("download") {}
-                        Toast.makeText(
-                            this@MainActivity,
-                            if (code == 0) "Download Mode komutu gönderildi" else "ADB cihazı bulunamadı",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                    5 -> lifecycleScope.launch {
-                        val code = container.samsungTools.rebootToMode("recovery") {}
-                        Toast.makeText(
-                            this@MainActivity,
-                            if (code == 0) "Recovery komutu gönderildi" else "ADB cihazı bulunamadı",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
-            }
-            .show()
-    }
-
     private fun switchFragment(target: Fragment) {
         if (target == activeFragment) return
         supportFragmentManager.beginTransaction()
+            .setCustomAnimations(R.anim.fade_slide_in, R.anim.fade_out)
             .hide(activeFragment)
             .show(target)
             .commit()
@@ -238,13 +199,13 @@ class MainActivity : AppCompatActivity() {
 
     fun updateRootPill(status: RootStatus) {
         if (status.hasRoot) {
-            binding.tvHeaderRootBadge.text = "● ${status.rootBinary.substringAfterLast('/')}"
+            binding.tvHeaderRootBadge.text = status.rootBinary.substringAfterLast('/')
             binding.tvHeaderRootBadge.setTextColor(ContextCompat.getColor(this, R.color.accent_green))
             binding.tvHeaderRootBadge.setBackgroundResource(R.drawable.bg_pill_green)
         } else {
-            binding.tvHeaderRootBadge.text = "● Root Yok"
-            binding.tvHeaderRootBadge.setTextColor(ContextCompat.getColor(this, R.color.accent_red))
-            binding.tvHeaderRootBadge.setBackgroundResource(R.drawable.bg_pill_red)
+            binding.tvHeaderRootBadge.text = "Root yok"
+            binding.tvHeaderRootBadge.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+            binding.tvHeaderRootBadge.setBackgroundResource(R.drawable.bg_pill_neutral)
         }
     }
 

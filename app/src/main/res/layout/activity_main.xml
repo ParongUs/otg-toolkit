@@ -34,7 +34,6 @@
                 android:id="@+id/tvHeaderRootBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="10dp"
                 android:background="@drawable/bg_pill_neutral"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="5dp"
@@ -42,23 +41,6 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="11sp"
                 android:textStyle="bold" />
-
-            <FrameLayout
-                android:id="@+id/btnTopQuickAction"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_miuix_circle_btn"
-                android:clickable="true"
-                android:focusable="true">
-
-                <ImageView
-                    android:id="@+id/ivTopQuickAction"
-                    android:layout_width="19dp"
-                    android:layout_height="19dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="Hızlı İşlemler"
-                    android:src="@drawable/ic_power_miuix" />
-            </FrameLayout>
         </LinearLayout>
 
         <!-- Fragment Host extends behind the floating glass navigation pill -->
@@ -244,7 +226,7 @@
                     android:layout_marginTop="3dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="iOS Pro"
+                    android:text="iOS"
                     android:textColor="@color/text_secondary"
                     android:textSize="10sp" />
             </LinearLayout>

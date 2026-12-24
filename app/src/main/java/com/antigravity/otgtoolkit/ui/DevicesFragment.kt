@@ -15,6 +15,7 @@ import com.antigravity.otgtoolkit.R
 import com.antigravity.otgtoolkit.core.DetectedUsbDevice
 import com.antigravity.otgtoolkit.core.DeviceCategory
 import com.antigravity.otgtoolkit.core.ToolkitContainer
+import com.antigravity.otgtoolkit.core.UiAnimations
 import com.antigravity.otgtoolkit.databinding.FragmentDevicesBinding
 import com.antigravity.otgtoolkit.databinding.ItemUsbDeviceBinding
 import kotlinx.coroutines.launch
@@ -39,10 +40,12 @@ class DevicesFragment : Fragment() {
         container = ToolkitContainer.get(requireContext())
 
         binding.btnScanUsb.setOnClickListener {
+            UiAnimations.pulse(it)
             refreshUsbDevices()
         }
 
         binding.btnRefreshEnv.setOnClickListener {
+            UiAnimations.pulse(it)
             refreshAll()
         }
 
@@ -84,6 +87,25 @@ class DevicesFragment : Fragment() {
         }
         binding.cardQuickTerminal.setOnClickListener {
             (activity as? MainActivity)?.navigateToNavItem(R.id.nav_terminal)
+        }
+
+        UiAnimations.applyPressScale(
+            binding.cardQuickSamsung,
+            binding.cardQuickIos,
+            binding.cardQuickAdb,
+            binding.cardQuickTerminal,
+            binding.tileTempRoot,
+            binding.tileSelinux,
+            binding.tileChroot,
+            binding.btnScanUsb
+        )
+
+        // Subtle staggered card entrance
+        val rootCol = (binding.root as? android.widget.ScrollView)?.getChildAt(0) as? android.view.ViewGroup
+        if (rootCol != null) {
+            for (i in 0 until rootCol.childCount) {
+                UiAnimations.entranceFadeUp(rootCol.getChildAt(i), delayMs = i * 45L)
+            }
         }
 
         refreshAll()
@@ -268,6 +290,7 @@ class DevicesFragment : Fragment() {
                         item.btnQuickOpenTool.visibility = View.GONE
                     }
 
+                    UiAnimations.entranceFadeUp(item.root, delayMs = 30L, distanceDp = 6f)
                     b.usbDevicesContainer.addView(item.root)
                 }
             }

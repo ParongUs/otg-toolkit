@@ -48,6 +48,7 @@ class SamsungSuiteFragment : Fragment() {
         val tools = childFragmentManager.findFragmentByTag("samsung_tools") ?: toolsFragment
         val odin = childFragmentManager.findFragmentByTag("samsung_odin") ?: odinFragment
         childFragmentManager.beginTransaction()
+            .setCustomAnimations(R.anim.fade_slide_in, R.anim.fade_out)
             .apply {
                 if (showTools) hide(odin).show(tools) else hide(tools).show(odin)
             }

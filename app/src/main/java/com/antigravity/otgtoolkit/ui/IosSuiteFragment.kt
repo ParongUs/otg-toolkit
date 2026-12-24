@@ -48,6 +48,7 @@ class IosSuiteFragment : Fragment() {
         val toolbox = childFragmentManager.findFragmentByTag("ios_toolbox") ?: toolboxFragment
         val legacy = childFragmentManager.findFragmentByTag("ios_legacy") ?: legacyKitFragment
         childFragmentManager.beginTransaction()
+            .setCustomAnimations(R.anim.fade_slide_in, R.anim.fade_out)
             .apply {
                 if (showToolbox) hide(legacy).show(toolbox) else hide(toolbox).show(legacy)
             }
