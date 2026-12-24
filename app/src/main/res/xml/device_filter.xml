@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Apple Inc. (Normal, Recovery, DFU, Pwned DFU) -->
+    <usb-device vendor-id="1452" />
+    <!-- Android ADB interface (class 0xFF, subclass 0x42, protocol 0x01) -->
+    <usb-device class="255" subclass="66" protocol="1" />
+    <!-- Android Fastboot interface (class 0xFF, subclass 0x42, protocol 0x03) -->
+    <usb-device class="255" subclass="66" protocol="3" />
+    <!-- Google / Pixel -->
+    <usb-device vendor-id="6353" />
+    <!-- Samsung -->
+    <usb-device vendor-id="1256" />
+    <!-- Xiaomi -->
+    <usb-device vendor-id="10007" />
+    <!-- Qualcomm EDL / Diagnostics -->
+    <usb-device vendor-id="1478" />
+    <!-- MediaTek -->
+    <usb-device vendor-id="3725" />
+</resources>

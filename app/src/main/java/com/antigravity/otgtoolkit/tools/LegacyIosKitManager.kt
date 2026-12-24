@@ -1,0 +1,362 @@
+package com.antigravity.otgtoolkit.tools
+
+import android.content.Context
+import com.antigravity.otgtoolkit.core.AppPrefs
+import com.antigravity.otgtoolkit.core.CommandResult
+import com.antigravity.otgtoolkit.core.RootExecutor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+
+data class ChrootState(
+    val rootfsExtracted: Boolean,
+    val likExtracted: Boolean,
+    val fullResourcesPresent: Boolean,
+    val depsInstalled: Boolean,
+    val isMounted: Boolean,
+    val usbmuxdRunning: Boolean
+)
+
+class LegacyIosKitManager(
+    private val context: Context,
+    private val rootExecutor: RootExecutor,
+    private val prefs: AppPrefs
+) {
+    val rootfsDir: File
+        get() = File(context.filesDir, "ubuntu-arm64")
+
+    val rootfsPath: String
+        get() = rootfsDir.absolutePath
+
+    private val likInsideChroot = "/opt/Legacy-iOS-Kit"
+    private val likBinPath = "/opt/Legacy-iOS-Kit/bin/linux/arm64"
+    private val likLibPath = "/opt/Legacy-iOS-Kit/bin/linux/arm64/lib"
+
+    suspend fun inspectState(): ChrootState = withContext(Dispatchers.IO) {
+        val r = RootExecutor.shellQuote(rootfsPath)
+        val checkScript = """
+            echo "ROOTFS=$( [ -x $r/usr/bin/bash ] && echo 1 || echo 0 )"
+            echo "LIK=$( [ -f $r$likInsideChroot/restore.sh ] && echo 1 || echo 0 )"
+            echo "RES=$( [ -d $r$likInsideChroot/resources ] && [ ! -f $r$likInsideChroot/resources/new ] && echo 1 || echo 0 )"
+            echo "DEPS=$( [ -f $r/etc/otgtoolkit_deps_ok ] && echo 1 || echo 0 )"
+            echo "MOUNT=$( grep -q " $rootfsPath/proc " /proc/mounts 2>/dev/null && echo 1 || echo 0 )"
+            echo "USBMUX=$( pidof usbmuxd >/dev/null 2>&1 || pgrep -f usbmuxd >/dev/null 2>&1 && echo 1 || echo 0 )"
+        """.trimIndent()
+        val res = rootExecutor.runScript(checkScript, asRoot = true)
+        val map = res.output.lines()
+            .filter { it.contains("=") }
+            .associate {
+                val idx = it.indexOf('=')
+                it.substring(0, idx).trim() to (it.substring(idx + 1).trim() == "1")
+            }
+        ChrootState(
+            rootfsExtracted = map["ROOTFS"] == true,
+            likExtracted = map["LIK"] == true,
+            fullResourcesPresent = map["RES"] == true,
+            depsInstalled = map["DEPS"] == true,
+            isMounted = map["MOUNT"] == true,
+            usbmuxdRunning = map["USBMUX"] == true
+        )
+    }
+
+    suspend fun installEnvironment(onLine: (String) -> Unit): CommandResult = withContext(Dispatchers.IO) {
+        onLine("[1/5] APK içindeki Ubuntu 24.04 ARM64 & Legacy iOS Kit arşivleri hazırlanıyor...")
+        val ubuntuAsset = copyAssetToCache("ubuntu-base-arm64.tgz.bin")
+        val likAsset = copyAssetToCache("legacy-ios-kit-arm64.tgz.bin")
+
+        val r = RootExecutor.shellQuote(rootfsPath)
+        val uTar = RootExecutor.shellQuote(ubuntuAsset.absolutePath)
+        val lTar = RootExecutor.shellQuote(likAsset.absolutePath)
+
+        onLine("[2/5] Ubuntu 24.04 ARM64 rootfs açılıyor (temp root ile)...")
+        val extractScript = """
+            set -e
+            mkdir -p $r
+            if [ ! -x $r/usr/bin/bash ]; then
+                tar -xzf $uTar -C $r
+            else
+                echo "Ubuntu rootfs zaten mevcut, atlanıyor."
+            fi
+
+            echo "[3/5] Legacy iOS Kit ARM64 araçları çıkarılıyor..."
+            mkdir -p $r$likInsideChroot
+            tar -xzf $lTar -C $r$likInsideChroot
+            chmod +x $r$likInsideChroot/restore.sh $r$likBinPath/* 2>/dev/null || true
+
+            echo "[4/5] Android çekirdeği için DNS, aid_inet ağ grupları ve kullanıcı ayarlanıyor..."
+            mkdir -p $r/dev $r/dev/pts $r/dev/shm $r/dev/bus/usb $r/proc $r/sys $r/tmp $r/mnt/sdcard $r/var/run $r/run/usbmuxd
+            chmod 1777 $r/tmp $r/dev/shm
+
+            printf "nameserver 8.8.8.8\nnameserver 1.1.1.1\n" > $r/etc/resolv.conf
+            printf "127.0.0.1 localhost\n::1 localhost\n" > $r/etc/hosts
+
+            # Android CONFIG_ANDROID_PARANOID_NETWORK fix so apt & curl have internet inside chroot
+            grep -q "^aid_inet:" $r/etc/group || echo "aid_inet:x:3003:root,_apt,lik" >> $r/etc/group
+            grep -q "^aid_net_raw:" $r/etc/group || echo "aid_net_raw:x:3004:root,_apt,lik" >> $r/etc/group
+            grep -q "^aid_sdcard_rw:" $r/etc/group || echo "aid_sdcard_rw:x:1015:root,lik" >> $r/etc/group
+
+            mkdir -p $r/etc/apt/apt.conf.d
+            printf 'APT::Sandbox::User "root";\nAcquire::ForceIPv4 "true";\n' > $r/etc/apt/apt.conf.d/99otgtoolkit
+
+            # Passwordless sudo wrapper fallback (replaced/enhanced once sudo package installs)
+            mkdir -p $r/etc/sudoers.d
+            printf "lik ALL=(ALL:ALL) NOPASSWD: ALL\nroot ALL=(ALL:ALL) NOPASSWD: ALL\n" > $r/etc/sudoers.d/lik
+            chmod 0440 $r/etc/sudoers.d/lik
+        """.trimIndent()
+
+        val extractResult = rootExecutor.runScript(extractScript, asRoot = true, onLine = onLine)
+        ubuntuAsset.delete()
+        likAsset.delete()
+        if (extractResult.exitCode != 0) {
+            onLine("❌ Rootfs çıkarma hatası (exit=${extractResult.exitCode})")
+            return@withContext extractResult
+        }
+
+        val mountRes = mountChroot(onLine)
+        if (mountRes.exitCode != 0) {
+            return@withContext mountRes
+        }
+
+        onLine("[5/5] Ubuntu paket bağımlılıkları kuruluyor (curl, python3, usbmuxd, libusb, git, sudo...)...")
+        val chrootSetup = """
+            set -e
+            export DEBIAN_FRONTEND=noninteractive
+            export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+            # Ensure lik user exists and belongs to Android network groups
+            if ! id -u lik >/dev/null 2>&1; then
+                useradd -m -s /bin/bash lik || true
+            fi
+            usermod -aG aid_inet,aid_net_raw,aid_sdcard_rw lik 2>/dev/null || true
+            usermod -aG aid_inet,aid_net_raw _apt 2>/dev/null || true
+            usermod -aG aid_inet,aid_net_raw root 2>/dev/null || true
+
+            apt-get update -y
+            apt-get install -y --no-install-recommends \
+                ca-certificates curl git libssl3 libzstd1 libusb-1.0-0 libcurl4 \
+                libreadline8 openssh-client patch python3 unzip usbmuxd usbutils \
+                xxd zip zlib1g sudo procps psmisc aria2 iproute2 heimdall-flash lz4
+
+            usermod -aG sudo,plugdev,aid_inet,aid_net_raw lik 2>/dev/null || true
+            chmod 0440 /etc/sudoers.d/lik
+            chown -R lik:lik /opt/Legacy-iOS-Kit 2>/dev/null || true
+            chmod +x /opt/Legacy-iOS-Kit/restore.sh /opt/Legacy-iOS-Kit/bin/linux/arm64/* 2>/dev/null || true
+
+            touch /etc/otgtoolkit_deps_ok
+            echo "✅ Ubuntu ARM64 Chroot & Legacy iOS Kit kurulumu tamamlandı!"
+        """.trimIndent()
+
+        runInsideChroot(chrootSetup, asUser = "root", onLine = onLine)
+    }
+
+    suspend fun syncFullLegacyIosKit(onLine: (String) -> Unit): CommandResult {
+        val mountRes = mountChroot(onLine)
+        if (mountRes.exitCode != 0) return mountRes
+
+        onLine("GitHub üzerinden tam Legacy iOS Kit (resources + son sürüm) indiriliyor...")
+        val cmd = """
+            set -e
+            export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+            if [ -d /opt/Legacy-iOS-Kit/.git ]; then
+                cd /opt/Legacy-iOS-Kit
+                git pull --ff-only
+            else
+                rm -rf /opt/Legacy-iOS-Kit-new
+                git clone --depth 1 https://github.com/LukeZGD/Legacy-iOS-Kit.git /opt/Legacy-iOS-Kit-new
+                rm -rf /opt/Legacy-iOS-Kit
+                mv /opt/Legacy-iOS-Kit-new /opt/Legacy-iOS-Kit
+            fi
+            chown -R lik:lik /opt/Legacy-iOS-Kit 2>/dev/null || true
+            chmod +x /opt/Legacy-iOS-Kit/restore.sh /opt/Legacy-iOS-Kit/bin/linux/arm64/* 2>/dev/null || true
+            echo "✅ Tam Legacy iOS Kit senkronizasyonu tamamlandı!"
+        """.trimIndent()
+        return runInsideChroot(cmd, asUser = "root", onLine = onLine)
+    }
+
+    suspend fun mountChroot(onLine: ((String) -> Unit)? = null): CommandResult {
+        val r = RootExecutor.shellQuote(rootfsPath)
+        val script = """
+            set -e
+            mkdir -p $r/proc $r/sys $r/dev $r/dev/pts $r/dev/shm $r/dev/bus/usb $r/mnt/sdcard $r/var/run $r/run/usbmuxd
+
+            is_mounted() {
+                grep -q " ${'$'}1 " /proc/mounts 2>/dev/null
+            }
+
+            if ! is_mounted "$rootfsPath/proc"; then
+                mount -t proc proc $r/proc
+            fi
+            if ! is_mounted "$rootfsPath/sys"; then
+                mount -t sysfs sysfs $r/sys
+            fi
+            if ! is_mounted "$rootfsPath/dev"; then
+                mount --bind /dev $r/dev
+            fi
+            if ! is_mounted "$rootfsPath/dev/pts"; then
+                mount --bind /dev/pts $r/dev/pts 2>/dev/null || mount -t devpts devpts $r/dev/pts
+            fi
+            if [ -d /dev/bus/usb ] && ! is_mounted "$rootfsPath/dev/bus/usb"; then
+                mount --bind /dev/bus/usb $r/dev/bus/usb 2>/dev/null || true
+            fi
+            if ! is_mounted "$rootfsPath/dev/shm"; then
+                mount -t tmpfs -o mode=1777 tmpfs $r/dev/shm 2>/dev/null || true
+            fi
+            if [ -d /sdcard ] && ! is_mounted "$rootfsPath/mnt/sdcard"; then
+                mount --bind /sdcard $r/mnt/sdcard 2>/dev/null || true
+            fi
+            echo "Chroot bağlandı (/proc, /sys, /dev, /dev/bus/usb, /mnt/sdcard)."
+        """.trimIndent()
+        return rootExecutor.runScript(script, asRoot = true, onLine = onLine)
+    }
+
+    suspend fun unmountChroot(onLine: ((String) -> Unit)? = null): CommandResult {
+        val script = """
+            killall -9 usbmuxd 2>/dev/null || true
+            for p in "$rootfsPath/mnt/sdcard" "$rootfsPath/dev/shm" "$rootfsPath/dev/bus/usb" "$rootfsPath/dev/pts" "$rootfsPath/dev" "$rootfsPath/sys" "$rootfsPath/proc"; do
+                if grep -q " ${'$'}p " /proc/mounts 2>/dev/null; then
+                    umount "${'$'}p" 2>/dev/null || umount -l "${'$'}p" 2>/dev/null || true
+                fi
+            done
+            echo "Chroot bağlantısı kesildi."
+        """.trimIndent()
+        return rootExecutor.runScript(script, asRoot = true, onLine = onLine)
+    }
+
+    suspend fun startUsbmuxd(onLine: ((String) -> Unit)? = null): CommandResult {
+        val mountRes = mountChroot(onLine)
+        if (mountRes.exitCode != 0) return mountRes
+
+        val cmd = """
+            killall -9 usbmuxd 2>/dev/null || true
+            rm -f /var/run/usbmuxd /run/usbmuxd 2>/dev/null || true
+            mkdir -p /var/run /run/usbmuxd
+            export LD_LIBRARY_PATH=$likLibPath:${'$'}LD_LIBRARY_PATH
+            if [ -x $likBinPath/usbmuxd ]; then
+                nohup $likBinPath/usbmuxd -f -v >/tmp/usbmuxd.log 2>&1 &
+            else
+                nohup /usr/sbin/usbmuxd -f -v >/tmp/usbmuxd.log 2>&1 &
+            fi
+            sleep 1
+            if pgrep -f usbmuxd >/dev/null 2>&1; then
+                echo "✅ usbmuxd çalışıyor (PID: $(pgrep -f usbmuxd | tr '\n' ' '))"
+                tail -n 10 /tmp/usbmuxd.log 2>/dev/null || true
+            else
+                echo "❌ usbmuxd başlatılamadı. Log:"
+                cat /tmp/usbmuxd.log 2>/dev/null || true
+                exit 1
+            fi
+        """.trimIndent()
+        return runInsideChroot(cmd, asUser = "root", onLine = onLine)
+    }
+
+    suspend fun stopUsbmuxd(onLine: ((String) -> Unit)? = null): CommandResult {
+        return rootExecutor.runScript(
+            "killall -9 usbmuxd 2>/dev/null || pkill -9 -f usbmuxd 2>/dev/null || true; echo 'usbmuxd durduruldu.'",
+            asRoot = true,
+            onLine = onLine
+        )
+    }
+
+    suspend fun runLikTool(
+        toolCommand: String,
+        ensureUsbmuxd: Boolean = false,
+        onLine: ((String) -> Unit)? = null
+    ): CommandResult {
+        val mountRes = mountChroot(null)
+        if (mountRes.exitCode != 0) {
+            onLine?.invoke("Chroot bağlanamadı: ${mountRes.output}")
+            return mountRes
+        }
+        if (ensureUsbmuxd) {
+            val check = rootExecutor.runScript("pgrep -f usbmuxd >/dev/null 2>&1 && echo YES || echo NO", asRoot = true)
+            if (!check.output.contains("YES")) {
+                startUsbmuxd(onLine)
+            }
+        }
+        val wrapped = """
+            export PATH=$likBinPath:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+            export LD_LIBRARY_PATH=$likLibPath:${'$'}LD_LIBRARY_PATH
+            export HOME=/root
+            cd $likInsideChroot 2>/dev/null || cd /root
+            $toolCommand
+        """.trimIndent()
+        return runInsideChroot(wrapped, asUser = "root", onLine = onLine)
+    }
+
+    suspend fun runInsideChroot(
+        command: String,
+        asUser: String = "root",
+        onLine: ((String) -> Unit)? = null
+    ): CommandResult {
+        val chrootBin = rootExecutor.detectedChrootCmd.ifBlank { "chroot" }
+        val r = RootExecutor.shellQuote(rootfsPath)
+        val inner = if (asUser == "root") {
+            command
+        } else {
+            "su -s /bin/bash $asUser -c ${RootExecutor.shellQuote(command)}"
+        }
+        val script = """
+            $chrootBin $r /usr/bin/env -i \
+                HOME=/root \
+                TERM=xterm-256color \
+                PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+                /bin/bash -c ${RootExecutor.shellQuote(inner)}
+        """.trimIndent()
+        return rootExecutor.runScript(script, asRoot = true, onLine = onLine)
+    }
+
+    /**
+     * Builds a shell command to start an interactive Ubuntu ARM64 chroot session
+     * wrapped with util-linux `script -qefc` so `isatty(0)` is true inside the Terminal tab.
+     */
+    fun buildInteractiveRestoreCommand(): String {
+        val chrootBin = rootExecutor.detectedChrootCmd.ifBlank { "chroot" }
+        val r = RootExecutor.shellQuote(rootfsPath)
+        val extraFlags = if (prefs.disableLikUsbmuxd) "--disable-usbmuxd" else ""
+        val likCmd = "cd $likInsideChroot && ./restore.sh $extraFlags"
+        val userLaunch = "if id -u lik >/dev/null 2>&1; then " +
+            "su -s /bin/bash lik -c ${RootExecutor.shellQuote(likCmd)}; " +
+            "else cd $likInsideChroot && ./restore.sh --run-as-root $extraFlags; fi"
+
+        return buildMountInlinePrefix() +
+            "$chrootBin $r /usr/bin/env -i " +
+            "HOME=/home/lik USER=lik TERM=xterm-256color " +
+            "PATH=$likBinPath:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin " +
+            "LD_LIBRARY_PATH=$likLibPath " +
+            "/usr/bin/script -qefc ${RootExecutor.shellQuote(userLaunch)} /dev/null"
+    }
+
+    fun buildInteractiveChrootShellCommand(): String {
+        val chrootBin = rootExecutor.detectedChrootCmd.ifBlank { "chroot" }
+        val r = RootExecutor.shellQuote(rootfsPath)
+        val shellCmd = "cd $likInsideChroot 2>/dev/null || cd /root; exec /bin/bash -l"
+        return buildMountInlinePrefix() +
+            "$chrootBin $r /usr/bin/env -i " +
+            "HOME=/root USER=root TERM=xterm-256color " +
+            "PATH=$likBinPath:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin " +
+            "LD_LIBRARY_PATH=$likLibPath " +
+            "/usr/bin/script -qefc ${RootExecutor.shellQuote(shellCmd)} /dev/null"
+    }
+
+    private fun buildMountInlinePrefix(): String {
+        val r = RootExecutor.shellQuote(rootfsPath)
+        return "mkdir -p $r/proc $r/sys $r/dev $r/dev/pts $r/dev/bus/usb $r/mnt/sdcard; " +
+            "grep -q ' $rootfsPath/proc ' /proc/mounts || mount -t proc proc $r/proc; " +
+            "grep -q ' $rootfsPath/sys ' /proc/mounts || mount -t sysfs sysfs $r/sys; " +
+            "grep -q ' $rootfsPath/dev ' /proc/mounts || mount --bind /dev $r/dev; " +
+            "grep -q ' $rootfsPath/dev/pts ' /proc/mounts || (mount --bind /dev/pts $r/dev/pts 2>/dev/null || mount -t devpts devpts $r/dev/pts); " +
+            "if [ -d /dev/bus/usb ]; then grep -q ' $rootfsPath/dev/bus/usb ' /proc/mounts || mount --bind /dev/bus/usb $r/dev/bus/usb 2>/dev/null || true; fi; " +
+            "if [ -d /sdcard ]; then grep -q ' $rootfsPath/mnt/sdcard ' /proc/mounts || mount --bind /sdcard $r/mnt/sdcard 2>/dev/null || true; fi; "
+    }
+
+    private fun copyAssetToCache(assetName: String): File {
+        val outFile = File(context.cacheDir, assetName)
+        context.assets.open(assetName).use { input ->
+            FileOutputStream(outFile).use { output ->
+                input.copyTo(output, bufferSize = 65536)
+            }
+        }
+        return outFile
+    }
+}

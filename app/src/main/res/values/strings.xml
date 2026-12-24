@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OTG Toolkit</string>
+    <string name="nav_devices">Cihazlar</string>
+    <string name="nav_android">ADB/FB</string>
+    <string name="nav_odin">Odin</string>
+    <string name="nav_ios">iOS Kit</string>
+    <string name="nav_terminal">Terminal</string>
+</resources>

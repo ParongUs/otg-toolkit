@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_devices"
+        android:icon="@drawable/ic_usb"
+        android:title="@string/nav_devices" />
+    <item
+        android:id="@+id/nav_android"
+        android:icon="@drawable/ic_adb"
+        android:title="@string/nav_android" />
+    <item
+        android:id="@+id/nav_odin"
+        android:icon="@drawable/ic_odin"
+        android:title="@string/nav_odin" />
+    <item
+        android:id="@+id/nav_ios"
+        android:icon="@drawable/ic_ios"
+        android:title="@string/nav_ios" />
+    <item
+        android:id="@+id/nav_terminal"
+        android:icon="@drawable/ic_terminal"
+        android:title="@string/nav_terminal" />
+</menu>

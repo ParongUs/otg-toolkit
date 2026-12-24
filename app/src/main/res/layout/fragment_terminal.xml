@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_dark"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <!-- Session Preset Bar -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTermRoot"
+                style="@style/Widget.OTGToolkit.ActionButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:text="Root Shell" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTermChroot"
+                style="@style/Widget.OTGToolkit.ActionButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:text="Ubuntu Chroot" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTermLik"
+                style="@style/Widget.OTGToolkit.ActionButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:text="Legacy iOS Kit" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTermAdb"
+                style="@style/Widget.OTGToolkit.ActionButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:text="ADB Shell" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTermKill"
+                style="@style/Widget.OTGToolkit.DangerButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Durdur" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <TextView
+        android:id="@+id/tvTermSessionStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="monospace"
+        android:text="Oturum: Kapalı"
+        android:textColor="@color/accent_cyan"
+        android:textSize="11sp" />
+
+    <!-- Terminal Output -->
+    <ScrollView
+        android:id="@+id/scrollTermOutput"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:layout_weight="1"
+        android:background="@color/bg_terminal"
+        android:padding="10dp">
+
+        <TextView
+            android:id="@+id/tvTermOutput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:text="İnteraktif Terminal hazır. Yukarıdan bir oturum başlatın.\n"
+            android:textColor="@color/text_terminal"
+            android:textIsSelectable="true"
+            android:textSize="12sp" />
+    </ScrollView>
+
+    <!-- Virtual Keys Bar -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/virtualKeysContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <!-- Input Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/etTermInput"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1"
+            android:background="@color/bg_terminal"
+            android:fontFamily="monospace"
+            android:hint="Komut veya menü seçimi yazın (Enter için boş gönder)..."
+            android:imeOptions="actionSend"
+            android:inputType="textNoSuggestions"
+            android:paddingHorizontal="10dp"
+            android:singleLine="true"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTermSend"
+            style="@style/Widget.OTGToolkit.ActionButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:text="Gönder" />
+    </LinearLayout>
+
+</LinearLayout>

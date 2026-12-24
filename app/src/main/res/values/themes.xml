@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OTGToolkit" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/accent_cyan</item>
+        <item name="colorOnPrimary">#04131C</item>
+        <item name="colorPrimaryContainer">#0C2D42</item>
+        <item name="colorOnPrimaryContainer">#CBEFFF</item>
+        <item name="colorSecondary">@color/accent_purple</item>
+        <item name="colorOnSecondary">#160B2E</item>
+        <item name="colorSurface">@color/surface_dark</item>
+        <item name="colorSurfaceVariant">@color/surface_elevated</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="android:colorBackground">@color/bg_dark</item>
+        <item name="android:statusBarColor">@color/bg_dark</item>
+        <item name="android:navigationBarColor">@color/surface_dark</item>
+        <item name="colorOutline">@color/stroke_subtle</item>
+    </style>
+
+    <style name="Widget.OTGToolkit.ActionButton" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:textSize">12sp</item>
+        <item name="android:insetTop">2dp</item>
+        <item name="android:insetBottom">2dp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="cornerRadius">10dp</item>
+    </style>
+
+    <style name="Widget.OTGToolkit.DangerButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/accent_red</item>
+        <item name="strokeColor">@color/accent_red</item>
+        <item name="android:insetTop">2dp</item>
+        <item name="android:insetBottom">2dp</item>
+        <item name="android:minHeight">40dp</item>
+        <item name="cornerRadius">10dp</item>
+    </style>
+</resources>

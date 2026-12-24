@@ -1,0 +1,33 @@
+package com.antigravity.otgtoolkit.core
+
+import android.content.Context
+import com.antigravity.otgtoolkit.tools.AdbFastbootManager
+import com.antigravity.otgtoolkit.tools.LegacyIosKitManager
+import com.antigravity.otgtoolkit.tools.OdinManager
+
+data class TerminalLaunchRequest(
+    val title: String,
+    val command: String,
+    val asRoot: Boolean = true
+)
+
+class ToolkitContainer(context: Context) {
+    val appContext: Context = context.applicationContext
+    val prefs = AppPrefs(appContext)
+    val rootExecutor = RootExecutor(appContext, prefs)
+    val usbInspector = UsbDeviceInspector(appContext)
+    val adbFastboot = AdbFastbootManager(appContext, rootExecutor, prefs)
+    val legacyIosKit = LegacyIosKitManager(appContext, rootExecutor, prefs)
+    val odinManager = OdinManager(appContext, rootExecutor, legacyIosKit)
+
+    companion object {
+        @Volatile
+        private var instance: ToolkitContainer? = null
+
+        fun get(context: Context): ToolkitContainer {
+            return instance ?: synchronized(this) {
+                instance ?: ToolkitContainer(context).also { instance = it }
+            }
+        }
+    }
+}

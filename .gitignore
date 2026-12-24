@@ -1,0 +1,15 @@
+# Gradle / Android build artifacts
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+.idea/
+*.iml
+
+# Large prebuilt toolchains (downloaded by scripts/fetch-toolchains.sh and bundled into Release APKs)
+app/src/main/jniLibs/
+app/src/main/assets/*.tgz.bin
