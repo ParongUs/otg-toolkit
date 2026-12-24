@@ -5,7 +5,9 @@
     android:layout_height="match_parent"
     android:background="@color/bg_dark"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:paddingHorizontal="14dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="88dp">
 
     <!-- Status + Engine Controls -->
     <com.google.android.material.card.MaterialCardView

@@ -5,7 +5,9 @@
     android:layout_height="match_parent"
     android:background="@color/bg_dark"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:paddingHorizontal="12dp"
+    android:paddingTop="4dp"
+    android:paddingBottom="86dp">
 
     <!-- Session Preset Bar -->
     <HorizontalScrollView

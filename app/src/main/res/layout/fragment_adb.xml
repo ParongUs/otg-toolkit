@@ -5,7 +5,9 @@
     android:layout_height="match_parent"
     android:background="@color/bg_dark"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:paddingHorizontal="14dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="88dp">
 
     <com.google.android.material.card.MaterialCardView
         style="@style/Widget.OTGToolkit.Card"

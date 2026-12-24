@@ -1,37 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_dark"
     android:orientation="vertical">
 
-    <com.google.android.material.tabs.TabLayout
-        android:id="@+id/samsungTabs"
+    <!-- HyperOS 4 Pill Segmented Switcher -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:background="@color/surface_dark"
-        app:tabIndicatorColor="@color/accent_blue"
-        app:tabIndicatorHeight="3dp"
-        app:tabSelectedTextColor="@color/accent_blue"
-        app:tabTextAppearance="@style/TextAppearance.Material3.LabelLarge"
-        app:tabTextColor="@color/text_secondary">
+        android:layout_height="44dp"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_miuix_segment_track"
+        android:orientation="horizontal"
+        android:padding="4dp">
 
-        <com.google.android.material.tabs.TabItem
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Samsung Araçları" />
+        <TextView
+            android:id="@+id/tabSamTools"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_miuix_segment_active"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="Samsung Araçları"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
-        <com.google.android.material.tabs.TabItem
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Odin / Heimdall" />
-    </com.google.android.material.tabs.TabLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/stroke_subtle" />
+        <TextView
+            android:id="@+id/tabSamOdin"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="Odin / Heimdall"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+    </LinearLayout>
 
     <FrameLayout
         android:id="@+id/samsungSuiteContainer"

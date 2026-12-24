@@ -1,13 +1,20 @@
-# OTG Toolkit (v2.0.0)
+# OTG Toolkit (v2.1.0)
 
-Android telefonunuz üzerinden USB OTG ile bağlı **Android, Samsung ve Apple (iOS)** cihazlarını yönetmek için geliştirilmiş hepsi-bir-arada mobil teknik servis ve geliştirici aracı. **Temp Root (`su` / `mtk-su`)** tam uyumludur.
+Android telefonunuz üzerinden USB OTG ile bağlı **Android, Samsung ve Apple (iOS)** cihazlarını yönetmek için geliştirilmiş **Miuix / HyperOS 4** tasarımlı hepsi-bir-arada mobil teknik servis ve geliştirici aracı. **Temp Root (`su` / `mtk-su`)** tam uyumludur.
 
 ## İndirme (İmzalı APK)
 
-- **Son Sürüm (`v2.0.0`):** [OTGToolkit-v2.0.0-release.apk](https://github.com/ParongUs/otg-toolkit/raw/main/releases/OTGToolkit-v2.0.0-release.apk)
-- **SHA-256:** `c3612b0a9ee284a8774e729c0dd6c2d05eebf94ec3d64bcf54157f5d54d5051a`
+- **Son Sürüm (`v2.1.0`):** [OTGToolkit-v2.1.0-release.apk](https://github.com/ParongUs/otg-toolkit/raw/main/releases/OTGToolkit-v2.1.0-release.apk)
+- **SHA-256:** `df8abf2cad8114fcd5800c3fc0ef19c1fb59f688018660d24107daf6a9f0e755`
 
-## v2.0.0 Yenilikleri
+## v2.1.0 Yenilikleri
+
+- **Miuix / HyperOS 4 Arayüzü:** Saf OLED siyah (`#000000`) arka plan, kenarsız 24dp mat koyu kartlar, büyük yeşil onaylı üst durum kartı, üstte ortalanmış başlık + dairesel cam hızlı kontrol butonu, altta yüzen sıvı-cam hap navigasyon çubuğu (canlı mavi USB cihaz sayacı rozetiyle) ve hap şeklinde sekme anahtarları. Klavye açıldığında alt yüzen menü otomatik gizlenir.
+- **Legacy iOS Kit Güncelleme Takılma Düzeltmesi:**
+  - `git clone --depth 1` yerine `--filter=blob:none` (shallow olmayan) kısmi klonlama + HTTP/1.1 + 30sn düşük hız zaman aşımı + `tr '\r' '\n'` ile canlı yüzde çıktısı eklendi.
+  - `saved/firstrun` ön-oluşturma ile `restore.sh`'nin `apt install zenity` / `add-apt-repository` adımında kilitlenmesi engellendi.
+
+## v2.0.0 Özellikleri
 
 ### 1. Samsung Yönetim & Tanılama + Odin Suite
 - **Yazılım & Bölge Okuyucu:** Model, Android / One UI sürümü, Güvenlik yaması, **PDA / AP**, **CP / Modem**, **CSC / Bölge**, Bootloader ve Knox/Verified Boot durumunu tek tıkla okuma ve kopyalama.

@@ -1,10 +1,13 @@
 package com.antigravity.otgtoolkit.ui
 
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -36,7 +39,34 @@ class DevicesFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         container = ToolkitContainer.get(requireContext())
 
-        binding.etCustomRootCmd.setText(container.prefs.customRootCommand)
+        val manufacturer = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
+        binding.tvMiuixHostModel.text = "$manufacturer ${Build.MODEL} • Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})"
+
+        binding.heroStatusCard.setOnClickListener {
+            Toast.makeText(requireContext(), "Temp Root ve USB cihazları taranıyor...", Toast.LENGTH_SHORT).show()
+            refreshAll()
+        }
+
+        binding.rowSelinux.setOnClickListener {
+            AlertDialog.Builder(requireContext())
+                .setTitle("SELinux Permissive")
+                .setMessage("USB ve Chroot erişimi için SELinux geçici olarak Permissive (setenforce 0) yapılsın mı?")
+                .setPositiveButton("Uygula") { _, _ ->
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val res = container.rootExecutor.setSelinuxPermissive()
+                        Toast.makeText(
+                            requireContext(),
+                            if (res.exitCode == 0) "SELinux: ${res.output.trim()}" else "Değiştirilemedi: ${res.output.trim()}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        refreshRootAndToolchain()
+                    }
+                }
+                .setNegativeButton("İptal", null)
+                .show()
+        }
+
+        binding.rowCustomRoot.setOnClickListener { showCustomRootDialog() }
 
         binding.cardQuickSamsung.setOnClickListener {
             (activity as? MainActivity)?.navigateToNavItem(R.id.nav_odin, 0)
@@ -51,28 +81,6 @@ class DevicesFragment : Fragment() {
             (activity as? MainActivity)?.navigateToNavItem(R.id.nav_terminal)
         }
 
-        binding.btnRefreshRoot.setOnClickListener {
-            refreshAll()
-        }
-
-        binding.btnSaveRootCmd.setOnClickListener {
-            container.prefs.customRootCommand = binding.etCustomRootCmd.text.toString().trim()
-            Toast.makeText(requireContext(), "Root komutu kaydedildi, test ediliyor...", Toast.LENGTH_SHORT).show()
-            refreshAll()
-        }
-
-        binding.btnSelinuxPermissive.setOnClickListener {
-            lifecycleScope.launch {
-                val res = container.rootExecutor.setSelinuxPermissive()
-                Toast.makeText(
-                    requireContext(),
-                    if (res.exitCode == 0) "SELinux: ${res.output.trim()}" else "Değiştirilemedi: ${res.output.trim()}",
-                    Toast.LENGTH_SHORT
-                ).show()
-                refreshRootAndToolchain()
-            }
-        }
-
         binding.btnScanUsb.setOnClickListener {
             refreshUsbDevices()
         }
@@ -85,6 +93,36 @@ class DevicesFragment : Fragment() {
         _binding = null
     }
 
+    fun refreshAllFromHeader() {
+        if (_binding != null && isAdded) {
+            refreshAll()
+        }
+    }
+
+    private fun showCustomRootDialog() {
+        val ctx = requireContext()
+        val input = EditText(ctx).apply {
+            setText(container.prefs.customRootCommand)
+            hint = "Boş=otomatik (örn: /data/local/tmp/mtk-su)"
+            setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
+            setHintTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+            setPadding(48, 32, 48, 32)
+        }
+        AlertDialog.Builder(ctx)
+            .setTitle("Özel su / Temp Root Yolu")
+            .setView(input)
+            .setPositiveButton("Kaydet & Test Et") { _, _ ->
+                container.prefs.customRootCommand = input.text.toString().trim()
+                refreshAll()
+            }
+            .setNeutralButton("Otomatik") { _, _ ->
+                container.prefs.customRootCommand = ""
+                refreshAll()
+            }
+            .setNegativeButton("İptal", null)
+            .show()
+    }
+
     private fun refreshAll() {
         refreshRootAndToolchain()
         refreshUsbDevices()
@@ -92,51 +130,63 @@ class DevicesFragment : Fragment() {
 
     private fun refreshRootAndToolchain() {
         viewLifecycleOwner.lifecycleScope.launch {
-            binding.tvRootDetails.text = "Temp root ve sistem özellikleri test ediliyor..."
             val status = container.rootExecutor.probeRootStatus()
             (activity as? MainActivity)?.updateRootPill(status)
 
             val b = _binding ?: return@launch
-            b.tvStatSelinux.text = "SELinux: ${status.selinuxMode}"
-            val seColor = if (status.selinuxMode.equals("Permissive", ignoreCase = true)) {
-                R.color.accent_green
+            if (status.hasRoot) {
+                b.heroStatusCard.setBackgroundResource(R.drawable.bg_miuix_hero_green)
+                b.ivHeroStatusIcon.setImageResource(R.drawable.ic_check_circle_hero)
+                b.tvHeroStatusTitle.text = "Çalışıyor [Temp Root]"
+                b.tvHeroStatusVersion.text = "Sürüm: 2.1.0"
+                b.tvHeroStatusVersion.setTextColor(0xFFCBEBD6.toInt())
+                b.tvHeroStatusTag.text = status.rootBinary.substringAfterLast('/')
+                b.tvHeroStatusTag.setBackgroundResource(R.drawable.bg_pill_green)
+                b.tvHeroStatusTag.setTextColor(0xFFA7F3C5.toInt())
+                val modeStr = if (status.usesStdinMode) "stdin (mtk-su)" else "-c modu"
+                b.tvHeroStatusMode.text = "$modeStr • ${status.deviceAbi}"
             } else {
-                R.color.accent_amber
+                b.heroStatusCard.setBackgroundResource(R.drawable.bg_miuix_hero_red)
+                b.ivHeroStatusIcon.setImageResource(R.drawable.ic_warning_circle_hero)
+                b.tvHeroStatusTitle.text = "Temp Root Bulunamadı"
+                b.tvHeroStatusVersion.text = "Sürüm: 2.1.0"
+                b.tvHeroStatusVersion.setTextColor(0xFFF5C6CB.toInt())
+                b.tvHeroStatusTag.text = "Root Yok"
+                b.tvHeroStatusTag.setBackgroundResource(R.drawable.bg_pill_red)
+                b.tvHeroStatusTag.setTextColor(ContextCompat.getColor(requireContext(), R.color.accent_red))
+                b.tvHeroStatusMode.text = "Sınırlı USB modu • Dokunup yeniden dene"
             }
-            b.tvStatSelinux.setTextColor(ContextCompat.getColor(requireContext(), seColor))
 
-            val modeStr = if (status.usesStdinMode) "stdin (mtk-su uyumlu)" else "-c parametresi"
-            b.tvRootDetails.text = buildString {
-                append("Temp Root : ").append(if (status.hasRoot) "✅ AKTİF" else "❌ BULUNAMADI").append('\n')
-                append("Root Yolu : ").append(status.rootBinary).append(" (").append(modeStr).append(")\n")
-                append("Kimlik    : ").append(status.idOutput).append('\n')
-                append("SELinux   : ").append(status.selinuxMode).append('\n')
-                append("/dev/bus  : ").append(if (status.usbBusAccessible) "✅ Erişilebilir" else "⚠ Erişim yok").append('\n')
-                append("Chroot    : ").append(status.chrootBinary).append(" | CPU ABI: ").append(status.deviceAbi)
+            val customPath = container.prefs.customRootCommand
+            b.tvMiuixCustomRoot.text = if (customPath.isBlank()) {
+                "Otomatik (${status.rootBinary}) — düzenlemek için dokunun"
+            } else {
+                "$customPath — düzenlemek için dokunun"
+            }
+
+            b.tvMiuixRootKernel.text = buildString {
+                append(status.rootBinary)
+                append(" • ").append(status.deviceAbi)
+                append(" • ").append(if (status.usbBusAccessible) "/dev/bus/usb hazır" else "USB bus kısıtlı")
+            }
+
+            b.tvMiuixSelinux.text = when {
+                status.selinuxMode.equals("Permissive", ignoreCase = true) -> "Serbest (Permissive)"
+                status.selinuxMode.equals("Enforcing", ignoreCase = true) -> "Etkin (Enforcing) — Permissive yapmak için dokunun"
+                else -> status.selinuxMode
             }
 
             val (adbOk, fbOk) = container.adbFastboot.areBinariesAvailable()
-            val chrootState = if (status.hasRoot) {
-                container.legacyIosKit.inspectState()
-            } else {
-                null
-            }
+            val chrootState = if (status.hasRoot) container.legacyIosKit.inspectState() else null
 
-            b.tvStatChroot.text = when {
-                chrootState == null -> "Chroot: Root Yok"
-                chrootState.rootfsExtracted -> "Chroot: Hazır"
-                else -> "Chroot: Kurulmadı"
-            }
-
-            b.tvToolchainSummary.text = buildString {
-                append("ADB & Fastboot   : ").append(if (adbOk && fbOk) "✅ v37.0.0 Hazır" else "⚠ Eksik").append('\n')
-                append("Samsung Suite    : ✅ Tanılama + Paketler + Odin/Heimdall\n")
+            b.tvMiuixToolchain.text = buildString {
+                append(if (adbOk && fbOk) "ADB/FB Hazır" else "ADB/FB Eksik")
+                append(" • Odin/Samsung Hazır")
                 if (chrootState != null) {
-                    append("Ubuntu ARM64     : ").append(if (chrootState.rootfsExtracted) "✅ Kurulu" else "⏳ Kurulmadı (iOS Pro -> Legacy iOS Kit)").append('\n')
-                    append("iOS Pro & LIK    : ").append(if (chrootState.likExtracted) "✅ Hazır" else "⏳ Kurulmadı").append('\n')
-                    append("usbmuxd Daemon   : ").append(if (chrootState.usbmuxdRunning) "✅ Çalışıyor" else "○ Kapalı")
+                    append("\nUbuntu ARM64: ").append(if (chrootState.rootfsExtracted) "Kurulu" else "Kurulmadı")
+                    append(" • usbmuxd: ").append(if (chrootState.usbmuxdRunning) "Aktif" else "Kapalı")
                 } else {
-                    append("iOS Pro & LIK    : Temp root bekleniyor (APK içine gömülü)")
+                    append("\nUbuntu ARM64 & iOS Pro: Temp root bekleniyor")
                 }
             }
         }
@@ -159,7 +209,7 @@ class DevicesFragment : Fragment() {
                 }
             }
 
-            b.tvStatUsbCount.text = "USB: ${merged.size} Cihaz"
+            (activity as? MainActivity)?.updateUsbBadgeCount(merged.size)
             b.usbDevicesContainer.removeAllViews()
             if (merged.isEmpty()) {
                 b.tvNoUsbDevices.visibility = View.VISIBLE
@@ -171,8 +221,8 @@ class DevicesFragment : Fragment() {
                     item.tvDeviceName.text = "${device.manufacturer} — ${device.productName}"
                     item.tvDeviceBadge.text = device.category.label
                     val (badgeColor, badgeBg) = when (device.category) {
-                        DeviceCategory.APPLE_DFU, DeviceCategory.APPLE_RECOVERY -> R.color.accent_purple to R.drawable.bg_pill_purple
-                        DeviceCategory.APPLE_NORMAL -> R.color.accent_purple to R.drawable.bg_pill_purple
+                        DeviceCategory.APPLE_DFU, DeviceCategory.APPLE_RECOVERY, DeviceCategory.APPLE_NORMAL ->
+                            R.color.accent_purple to R.drawable.bg_pill_purple
                         DeviceCategory.SAMSUNG_ODIN -> R.color.accent_blue to R.drawable.bg_pill_blue
                         DeviceCategory.ANDROID_ADB -> R.color.accent_green to R.drawable.bg_pill_green
                         DeviceCategory.ANDROID_FASTBOOT -> R.color.accent_amber to R.drawable.bg_pill_amber
@@ -183,8 +233,8 @@ class DevicesFragment : Fragment() {
 
                     item.tvDeviceMeta.text = buildString {
                         append("VID:PID=").append(device.vidPidHex)
-                        append(" | Yol=").append(device.devicePath)
-                        append(" | ").append(device.source)
+                        append(" • ").append(device.devicePath)
+                        append(" • ").append(device.source)
                         if (device.serial.isNotEmpty()) {
                             append("\nSeri: ").append(device.serial)
                         }
@@ -199,7 +249,6 @@ class DevicesFragment : Fragment() {
                         item.btnRequestUsbPerm.visibility = View.GONE
                     }
 
-                    // Contextual quick-jump button for detected device type
                     val quickTarget: Pair<String, () -> Unit>? = when (device.category) {
                         DeviceCategory.SAMSUNG_ODIN -> "Odin Aç" to {
                             (activity as? MainActivity)?.navigateToNavItem(R.id.nav_odin, 1)

@@ -1,13 +1,14 @@
 package com.antigravity.otgtoolkit.ui
 
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.antigravity.otgtoolkit.R
 import com.antigravity.otgtoolkit.databinding.FragmentSamsungSuiteBinding
-import com.google.android.material.tabs.TabLayout
 
 class SamsungSuiteFragment : Fragment() {
 
@@ -36,25 +37,43 @@ class SamsungSuiteFragment : Fragment() {
                 .commit()
         }
 
-        binding.samsungTabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab) {
-                val showTools = tab.position == 0
-                val tools = childFragmentManager.findFragmentByTag("samsung_tools") ?: toolsFragment
-                val odin = childFragmentManager.findFragmentByTag("samsung_odin") ?: odinFragment
-                childFragmentManager.beginTransaction()
-                    .apply {
-                        if (showTools) hide(odin).show(tools) else hide(tools).show(odin)
-                    }
-                    .commit()
-            }
-
-            override fun onTabUnselected(tab: TabLayout.Tab) {}
-            override fun onTabReselected(tab: TabLayout.Tab) {}
-        })
+        binding.tabSamTools.setOnClickListener { selectTab(0) }
+        binding.tabSamOdin.setOnClickListener { selectTab(1) }
+        updateTabStyle(0)
     }
 
     fun selectTab(index: Int) {
-        _binding?.samsungTabs?.getTabAt(index)?.select()
+        if (!isAdded) return
+        val showTools = index == 0
+        val tools = childFragmentManager.findFragmentByTag("samsung_tools") ?: toolsFragment
+        val odin = childFragmentManager.findFragmentByTag("samsung_odin") ?: odinFragment
+        childFragmentManager.beginTransaction()
+            .apply {
+                if (showTools) hide(odin).show(tools) else hide(tools).show(odin)
+            }
+            .commit()
+        updateTabStyle(index)
+    }
+
+    private fun updateTabStyle(index: Int) {
+        val b = _binding ?: return
+        val activeColor = ContextCompat.getColor(requireContext(), R.color.text_primary)
+        val inactiveColor = ContextCompat.getColor(requireContext(), R.color.text_secondary)
+        if (index == 0) {
+            b.tabSamTools.setBackgroundResource(R.drawable.bg_miuix_segment_active)
+            b.tabSamTools.setTextColor(activeColor)
+            b.tabSamTools.typeface = Typeface.DEFAULT_BOLD
+            b.tabSamOdin.background = null
+            b.tabSamOdin.setTextColor(inactiveColor)
+            b.tabSamOdin.typeface = Typeface.DEFAULT
+        } else {
+            b.tabSamOdin.setBackgroundResource(R.drawable.bg_miuix_segment_active)
+            b.tabSamOdin.setTextColor(activeColor)
+            b.tabSamOdin.typeface = Typeface.DEFAULT_BOLD
+            b.tabSamTools.background = null
+            b.tabSamTools.setTextColor(inactiveColor)
+            b.tabSamTools.typeface = Typeface.DEFAULT
+        }
     }
 
     override fun onDestroyView() {

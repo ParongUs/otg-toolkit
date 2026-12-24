@@ -1,37 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Core Surfaces (Obsidian Slate) -->
-    <color name="bg_dark">#090C12</color>
-    <color name="surface_dark">#121722</color>
-    <color name="surface_elevated">#1A2232</color>
-    <color name="surface_card_alt">#151C29</color>
-    <color name="stroke_subtle">#242E42</color>
-    <color name="stroke_active">#38BDF8</color>
+    <!-- Miuix / HyperOS 4 Pure OLED Black & Charcoal Surfaces -->
+    <color name="bg_dark">#000000</color>
+    <color name="surface_dark">#1A1A1D</color>
+    <color name="surface_elevated">#252529</color>
+    <color name="surface_card_alt">#1F1F23</color>
+    <color name="surface_glass">#E61C1C20</color>
+    <color name="surface_glass_active">#36FFFFFF</color>
+    <color name="stroke_subtle">#2A2A2F</color>
+    <color name="stroke_glass">#38FFFFFF</color>
+    <color name="stroke_active">#3482FF</color>
 
-    <!-- Brand & Platform Accents -->
-    <color name="accent_cyan">#38BDF8</color>
-    <color name="accent_cyan_dark">#0284C7</color>
-    <color name="accent_cyan_bg">#112A3D</color>
+    <!-- HyperOS 4 Accents -->
+    <color name="accent_cyan">#3482FF</color>
+    <color name="accent_cyan_dark">#1B66E0</color>
+    <color name="accent_cyan_bg">#122645</color>
 
-    <color name="accent_blue">#60A5FA</color>
-    <color name="accent_blue_bg">#122440</color>
+    <color name="accent_blue">#3482FF</color>
+    <color name="accent_blue_bg">#132542</color>
 
-    <color name="accent_green">#34D399</color>
-    <color name="accent_green_bg">#0D2C23</color>
+    <color name="accent_green">#2ED16F</color>
+    <color name="accent_green_bg">#163623</color>
+    <color name="accent_green_pill">#245236</color>
 
-    <color name="accent_amber">#FBBF24</color>
-    <color name="accent_amber_bg">#33260C</color>
+    <color name="accent_amber">#FFB020</color>
+    <color name="accent_amber_bg">#36260E</color>
 
-    <color name="accent_red">#F87171</color>
-    <color name="accent_red_bg">#361519</color>
+    <color name="accent_red">#FF5C5C</color>
+    <color name="accent_red_bg">#381619</color>
 
-    <color name="accent_purple">#A78BFA</color>
+    <color name="accent_purple">#9B7BFF</color>
     <color name="accent_purple_bg">#22183B</color>
 
-    <!-- Text Hierarchy -->
-    <color name="text_primary">#F3F7FC</color>
-    <color name="text_secondary">#8C9BB0</color>
-    <color name="text_muted">#627086</color>
-    <color name="text_terminal">#E6EDF3</color>
-    <color name="bg_terminal">#06090F</color>
+    <!-- HyperOS 4 Text Hierarchy -->
+    <color name="text_primary">#F5F5F7</color>
+    <color name="text_secondary">#8E8E93</color>
+    <color name="text_muted">#636368</color>
+    <color name="text_terminal">#E5E5EA</color>
+    <color name="bg_terminal">#0C0C0E</color>
 </resources>

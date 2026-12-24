@@ -158,19 +158,45 @@ class LegacyIosKitManager(
         val mountRes = mountChroot(onLine)
         if (mountRes.exitCode != 0) return mountRes
 
-        onLine("GitHub üzerinden tam Legacy iOS Kit (resources + son sürüm) indiriliyor...")
+        onLine("GitHub üzerinden tam Legacy iOS Kit indiriliyor (HTTP/1.1 + canlı ilerleme)...")
         val cmd = """
             set -e
+            set -o pipefail
             export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-            if [ -d /opt/Legacy-iOS-Kit/.git ]; then
+            export GIT_TERMINAL_PROMPT=0
+            export GIT_HTTP_LOW_SPEED_LIMIT=1024
+            export GIT_HTTP_LOW_SPEED_TIME=30
+
+            git config --global --add safe.directory /opt/Legacy-iOS-Kit 2>/dev/null || true
+            git config --global http.version HTTP/1.1 2>/dev/null || true
+            git config --global http.lowSpeedLimit 1024 2>/dev/null || true
+            git config --global http.lowSpeedTime 30 2>/dev/null || true
+            git config --global pack.threads 2 2>/dev/null || true
+
+            if [ -d /opt/Legacy-iOS-Kit/.git ] && [ ! -e /opt/Legacy-iOS-Kit/.git/shallow ]; then
+                echo "[1/2] Mevcut git deposu güncelleniyor..."
                 cd /opt/Legacy-iOS-Kit
-                git pull --ff-only
+                git fetch --progress origin main 2>&1 | tr '\r' '\n' | grep -vE '^\s*$'
+                git reset --hard origin/main
             else
+                echo "[1/2] Temiz ve hızlı git klonlaması başlıyor (blobless, shallow yok)..."
                 rm -rf /opt/Legacy-iOS-Kit-new
-                git clone --depth 1 https://github.com/LukeZGD/Legacy-iOS-Kit.git /opt/Legacy-iOS-Kit-new
+                git clone --progress --filter=blob:none \
+                    -c http.version=HTTP/1.1 \
+                    -c http.lowSpeedLimit=1024 \
+                    -c http.lowSpeedTime=30 \
+                    -c pack.threads=2 \
+                    https://github.com/LukeZGD/Legacy-iOS-Kit.git /opt/Legacy-iOS-Kit-new \
+                    2>&1 | tr '\r' '\n' | grep -vE '^\s*$'
+                echo "[2/2] Dosyalar yerleştiriliyor..."
                 rm -rf /opt/Legacy-iOS-Kit
                 mv /opt/Legacy-iOS-Kit-new /opt/Legacy-iOS-Kit
             fi
+
+            mkdir -p /opt/Legacy-iOS-Kit/saved
+            OS_VER=$(grep -m1 '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d'"' -f2)
+            echo "${'$'}{OS_VER:-Ubuntu 24.04 LTS}" > /opt/Legacy-iOS-Kit/saved/firstrun
+
             chown -R lik:lik /opt/Legacy-iOS-Kit 2>/dev/null || true
             chmod +x /opt/Legacy-iOS-Kit/restore.sh /opt/Legacy-iOS-Kit/bin/linux/arm64/* 2>/dev/null || true
             echo "✅ Tam Legacy iOS Kit senkronizasyonu tamamlandı!"
@@ -321,6 +347,17 @@ class LegacyIosKitManager(
         if (prefs.disableLikUsbmuxd) flagList.add("--disable-usbmuxd")
         val extraFlags = flagList.joinToString(" ")
         val preflight =
+            "export GIT_TERMINAL_PROMPT=0 GIT_HTTP_LOW_SPEED_LIMIT=1024 GIT_HTTP_LOW_SPEED_TIME=30; " +
+            "git config --system http.version HTTP/1.1 2>/dev/null || true; " +
+            "git config --system http.lowSpeedLimit 1024 2>/dev/null || true; " +
+            "git config --system http.lowSpeedTime 30 2>/dev/null || true; " +
+            "git config --system pack.threads 2 2>/dev/null || true; " +
+            "git config --system --add safe.directory $likInsideChroot 2>/dev/null || true; " +
+            "if [ -f /etc/otgtoolkit_deps_ok ] && [ ! -s $likInsideChroot/saved/firstrun ]; then " +
+                "mkdir -p $likInsideChroot/saved && " +
+                "grep -m1 '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d'\"' -f2 > $likInsideChroot/saved/firstrun && " +
+                "chown -R lik:lik $likInsideChroot/saved 2>/dev/null || true; " +
+            "fi; " +
             "if [ ! -f $likInsideChroot/resources/ssh_config ]; then " +
                 "mkdir -p $likInsideChroot/resources && " +
                 "printf 'Host *\\n    AddKeysToAgent yes\\n    IdentitiesOnly yes\\n    StrictHostKeyChecking no\\n    UserKnownHostsFile /dev/null\\n    HostKeyAlgorithms +ssh-rsa\\n    LogLevel ERROR\\n' > $likInsideChroot/resources/ssh_config && " +
@@ -338,7 +375,7 @@ class LegacyIosKitManager(
                 "EXTRA=\"\$EXTRA --no-internet-check\"; " +
             "fi; " +
             "if id -u lik >/dev/null 2>&1; then " +
-                "su -s /bin/bash lik -c \"cd $likInsideChroot && ./restore.sh \$EXTRA\"; " +
+                "su -s /bin/bash lik -c \"export GIT_TERMINAL_PROMPT=0 GIT_HTTP_LOW_SPEED_LIMIT=1024 GIT_HTTP_LOW_SPEED_TIME=30; cd $likInsideChroot && ./restore.sh \$EXTRA\"; " +
             "else " +
                 "cd $likInsideChroot && ./restore.sh --run-as-root \$EXTRA; " +
             "fi"
