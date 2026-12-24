@@ -136,8 +136,11 @@ class LegacyIosKitManager(
             apt-get install -y --no-install-recommends \
                 ca-certificates curl git libssl3 libzstd1 libusb-1.0-0 libcurl4 \
                 libreadline8 openssh-client patch python3 unzip usbmuxd usbutils \
-                xxd zip zlib1g sudo procps psmisc aria2 iproute2 heimdall-flash lz4
+                xxd zip zlib1g sudo procps psmisc aria2 iproute2 iputils-ping heimdall-flash lz4
 
+            if command -v ping >/dev/null 2>&1; then
+                chmod u+s "$(command -v ping)" 2>/dev/null || true
+            fi
             usermod -aG sudo,plugdev,aid_inet,aid_net_raw lik 2>/dev/null || true
             chmod 0440 /etc/sudoers.d/lik
             chown -R lik:lik /opt/Legacy-iOS-Kit 2>/dev/null || true
@@ -314,17 +317,35 @@ class LegacyIosKitManager(
         val chrootBin = rootExecutor.detectedChrootCmd.ifBlank { "chroot" }
         val r = RootExecutor.shellQuote(rootfsPath)
         val extraFlags = if (prefs.disableLikUsbmuxd) "--disable-usbmuxd" else ""
-        val likCmd = "cd $likInsideChroot && ./restore.sh $extraFlags"
-        val userLaunch = "if id -u lik >/dev/null 2>&1; then " +
-            "su -s /bin/bash lik -c ${RootExecutor.shellQuote(likCmd)}; " +
-            "else cd $likInsideChroot && ./restore.sh --run-as-root $extraFlags; fi"
+        val preflight =
+            "if [ ! -f $likInsideChroot/resources/ssh_config ]; then " +
+                "mkdir -p $likInsideChroot/resources && " +
+                "printf 'Host *\\n    AddKeysToAgent yes\\n    IdentitiesOnly yes\\n    StrictHostKeyChecking no\\n    UserKnownHostsFile /dev/null\\n    HostKeyAlgorithms +ssh-rsa\\n    LogLevel ERROR\\n' > $likInsideChroot/resources/ssh_config && " +
+                "chown lik:lik $likInsideChroot/resources/ssh_config 2>/dev/null || true; " +
+            "fi; " +
+            "if ! command -v ping >/dev/null 2>&1; then " +
+                "echo '[OTG Toolkit] iputils-ping kuruluyor...'; " +
+                "DEBIAN_FRONTEND=noninteractive apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends iputils-ping; " +
+            "fi; " +
+            "if command -v ping >/dev/null 2>&1; then chmod u+s \"$(command -v ping)\" 2>/dev/null || true; fi; " +
+            "usermod -aG aid_inet,aid_net_raw lik 2>/dev/null || true; " +
+            "EXTRA='$extraFlags'; " +
+            "if ! su -s /bin/bash lik -c 'ping -c1 -w2 208.67.222.222 >/dev/null 2>&1'; then " +
+                "echo '[OTG Toolkit] ICMP ping engelli gorunuyor; --no-internet-check ile baslatiliyor.'; " +
+                "EXTRA=\"\$EXTRA --no-internet-check\"; " +
+            "fi; " +
+            "if id -u lik >/dev/null 2>&1; then " +
+                "su -s /bin/bash lik -c \"cd $likInsideChroot && ./restore.sh \$EXTRA\"; " +
+            "else " +
+                "cd $likInsideChroot && ./restore.sh --run-as-root \$EXTRA; " +
+            "fi"
 
         return buildMountInlinePrefix() +
             "$chrootBin $r /usr/bin/env -i " +
-            "HOME=/home/lik USER=lik TERM=xterm-256color " +
+            "HOME=/root USER=root TERM=xterm-256color " +
             "PATH=$likBinPath:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin " +
             "LD_LIBRARY_PATH=$likLibPath " +
-            "/usr/bin/script -qefc ${RootExecutor.shellQuote(userLaunch)} /dev/null"
+            "/usr/bin/script -qefc ${RootExecutor.shellQuote(preflight)} /dev/null"
     }
 
     fun buildInteractiveChrootShellCommand(): String {

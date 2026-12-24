@@ -35,6 +35,7 @@ echo "[3/4] Fetching Legacy iOS Kit ARM64 tools..."
 git clone --depth 1 https://github.com/LukeZGD/Legacy-iOS-Kit.git "$TMP_DIR/lik"
 mkdir -p "$TMP_DIR/lik-stage/resources" "$TMP_DIR/lik-stage/bin/linux"
 cp "$TMP_DIR/lik/restore.sh" "$TMP_DIR/lik/LICENSE" "$TMP_DIR/lik/README.md" "$TMP_DIR/lik-stage/"
+cp "$TMP_DIR/lik/resources/ssh_config" "$TMP_DIR/lik-stage/resources/ssh_config"
 touch "$TMP_DIR/lik-stage/resources/new"
 cp -a "$TMP_DIR/lik/bin/linux/arm64" "$TMP_DIR/lik-stage/bin/linux/"
 

@@ -23,8 +23,8 @@ Android telefonunuza USB OTG ile bağladığınız Android, Samsung ve Apple iOS
 ## İndirme
 
 Hazır imzalı APK dosyasını doğrudan telefonunuza indirebilirsiniz:
-- **Direct APK (v1.1.0, 89 MB):** [OTGToolkit-v1.1.0-release.apk](https://github.com/ParongUs/otg-toolkit/raw/main/releases/OTGToolkit-v1.1.0-release.apk)
-- **Releases Sayfası:** https://github.com/ParongUs/otg-toolkit/releases/tag/v1.1.0
+- **Direct APK (v1.1.1, 89 MB):** [OTGToolkit-v1.1.1-release.apk](https://github.com/ParongUs/otg-toolkit/raw/main/releases/OTGToolkit-v1.1.1-release.apk)
+- **Releases Sayfası:** https://github.com/ParongUs/otg-toolkit/releases/tag/v1.1.1
 
 ## Kaynaktan Derleme
 

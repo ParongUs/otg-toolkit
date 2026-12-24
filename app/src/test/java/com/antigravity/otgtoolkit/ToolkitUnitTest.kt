@@ -86,7 +86,7 @@ class ToolkitUnitTest {
 
     @Test
     fun stripsAnsiSequencesCleanly() {
-        val raw = "\u001B[1;32m[Log]\u001B[0m Legacy iOS Kit ready"
+        val raw = "\u001B[1;32m[Log]\u001B[0m\u001B(B Legacy iOS Kit ready\u001B(B"
         assertEquals("[Log] Legacy iOS Kit ready", AnsiTextParser.stripAnsi(raw))
     }
 }

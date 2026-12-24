@@ -15,11 +15,13 @@ object AnsiTextParser {
 
     private val CSI_REGEX = Regex("\u001B\\[([0-9;?]*)([A-Za-z])")
     private val OSC_REGEX = Regex("\u001B\\][^\u0007\u001B]*(\u0007|\u001B\\\\)")
+    private val CHARSET_ESC_REGEX = Regex("\u001B[()*+][0-9A-Za-z]")
     private val OTHER_ESC_REGEX = Regex("\u001B[@-Z\\\\-_]")
 
     fun stripAnsi(input: String): String {
         return input
             .replace(OSC_REGEX, "")
+            .replace(CHARSET_ESC_REGEX, "")
             .replace(CSI_REGEX, "")
             .replace(OTHER_ESC_REGEX, "")
     }
@@ -27,6 +29,7 @@ object AnsiTextParser {
     fun parseToSpannable(raw: String): SpannableStringBuilder {
         val cleaned = raw
             .replace(OSC_REGEX, "")
+            .replace(CHARSET_ESC_REGEX, "")
             .replace("\r\n", "\n")
 
         val builder = SpannableStringBuilder()
