@@ -41,7 +41,7 @@ class LegacyIosKitManager(
             echo "RES=$( [ -d $r$likInsideChroot/resources ] && [ ! -f $r$likInsideChroot/resources/new ] && echo 1 || echo 0 )"
             echo "DEPS=$( [ -f $r/etc/otgtoolkit_deps_ok ] && echo 1 || echo 0 )"
             echo "MOUNT=$( grep -q " $rootfsPath/proc " /proc/mounts 2>/dev/null && echo 1 || echo 0 )"
-            echo "USBMUX=$( pidof usbmuxd >/dev/null 2>&1 || pgrep -f usbmuxd >/dev/null 2>&1 && echo 1 || echo 0 )"
+            echo "USBMUX=$( [ -S $r/run/usbmuxd ] && (pidof usbmuxd >/dev/null 2>&1 || pgrep -f usbmuxd >/dev/null 2>&1) && echo 1 || echo 0 )"
         """.trimIndent()
         val res = rootExecutor.runScript(checkScript, asRoot = true)
         val map = res.output.lines()
@@ -84,24 +84,28 @@ class LegacyIosKitManager(
             tar -xzf $lTar -C $r$likInsideChroot
             chmod +x $r$likInsideChroot/restore.sh $r$likBinPath/* 2>/dev/null || true
 
-            echo "[4/5] Android çekirdeği için DNS, aid_inet ağ grupları ve kullanıcı ayarlanıyor..."
-            mkdir -p $r/dev $r/dev/pts $r/dev/shm $r/dev/bus/usb $r/proc $r/sys $r/tmp $r/mnt/sdcard $r/var/run $r/run/usbmuxd
+            echo "[4/5] Android çekirdeği için DNS, aid_inet/aid_usb grupları ve kullanıcı ayarlanıyor..."
+            mkdir -p $r/dev $r/dev/pts $r/dev/shm $r/dev/bus/usb $r/proc $r/sys $r/tmp $r/mnt/sdcard $r/run $r/var/lib/lockdown
+            # CRITICAL: In Ubuntu 24.04 /var/run -> /run; /run/usbmuxd MUST be a UNIX socket, NEVER a directory!
+            if [ -d $r/run/usbmuxd ]; then rm -rf $r/run/usbmuxd 2>/dev/null || true; fi
             chmod 1777 $r/tmp $r/dev/shm
+            chmod 0777 $r/var/lib/lockdown
 
             printf "nameserver 8.8.8.8\nnameserver 1.1.1.1\n" > $r/etc/resolv.conf
             printf "127.0.0.1 localhost\n::1 localhost\n" > $r/etc/hosts
 
-            # Android CONFIG_ANDROID_PARANOID_NETWORK fix so apt & curl have internet inside chroot
+            # Android CONFIG_ANDROID_PARANOID_NETWORK & USB access groups
             grep -q "^aid_inet:" $r/etc/group || echo "aid_inet:x:3003:root,_apt,lik" >> $r/etc/group
             grep -q "^aid_net_raw:" $r/etc/group || echo "aid_net_raw:x:3004:root,_apt,lik" >> $r/etc/group
             grep -q "^aid_sdcard_rw:" $r/etc/group || echo "aid_sdcard_rw:x:1015:root,lik" >> $r/etc/group
+            grep -q "^aid_usb:" $r/etc/group || echo "aid_usb:x:1018:root,lik" >> $r/etc/group
 
             mkdir -p $r/etc/apt/apt.conf.d
             printf 'APT::Sandbox::User "root";\nAcquire::ForceIPv4 "true";\n' > $r/etc/apt/apt.conf.d/99otgtoolkit
 
-            # Passwordless sudo wrapper fallback (replaced/enhanced once sudo package installs)
+            # Passwordless sudo preserving LD_LIBRARY_PATH so bundled libssl/libcrypto work under sudo
             mkdir -p $r/etc/sudoers.d
-            printf "lik ALL=(ALL:ALL) NOPASSWD: ALL\nroot ALL=(ALL:ALL) NOPASSWD: ALL\n" > $r/etc/sudoers.d/lik
+            printf 'Defaults env_keep += "LD_LIBRARY_PATH"\nlik ALL=(ALL:ALL) NOPASSWD: ALL\nroot ALL=(ALL:ALL) NOPASSWD: ALL\n' > $r/etc/sudoers.d/lik
             chmod 0440 $r/etc/sudoers.d/lik
         """.trimIndent()
 
@@ -208,7 +212,11 @@ class LegacyIosKitManager(
         val r = RootExecutor.shellQuote(rootfsPath)
         val script = """
             set -e
-            mkdir -p $r/proc $r/sys $r/dev $r/dev/pts $r/dev/shm $r/dev/bus/usb $r/mnt/sdcard $r/var/run $r/run/usbmuxd
+            mkdir -p $r/proc $r/sys $r/dev $r/dev/pts $r/dev/shm $r/dev/bus/usb $r/mnt/sdcard $r/run $r/var/lib/lockdown
+            # Remove accidental /run/usbmuxd directory from older app versions so usbmuxd can bind the UNIX socket
+            if [ -d $r/run/usbmuxd ]; then rm -rf $r/run/usbmuxd 2>/dev/null || true; fi
+            if [ -d $r/var/run/usbmuxd ]; then rm -rf $r/var/run/usbmuxd 2>/dev/null || true; fi
+            chmod 0777 $r/var/lib/lockdown 2>/dev/null || true
 
             is_mounted() {
                 grep -q " ${'$'}1 " /proc/mounts 2>/dev/null
@@ -226,8 +234,12 @@ class LegacyIosKitManager(
             if ! is_mounted "$rootfsPath/dev/pts"; then
                 mount --bind /dev/pts $r/dev/pts 2>/dev/null || mount -t devpts devpts $r/dev/pts
             fi
-            if [ -d /dev/bus/usb ] && ! is_mounted "$rootfsPath/dev/bus/usb"; then
-                mount --bind /dev/bus/usb $r/dev/bus/usb 2>/dev/null || true
+            if [ -d /dev/bus/usb ]; then
+                if ! is_mounted "$rootfsPath/dev/bus/usb"; then
+                    mount --bind /dev/bus/usb $r/dev/bus/usb 2>/dev/null || true
+                fi
+                chmod 755 /dev/bus/usb /dev/bus/usb/* 2>/dev/null || true
+                chmod 666 /dev/bus/usb/*/* 2>/dev/null || true
             fi
             if ! is_mounted "$rootfsPath/dev/shm"; then
                 mount -t tmpfs -o mode=1777 tmpfs $r/dev/shm 2>/dev/null || true
@@ -258,21 +270,30 @@ class LegacyIosKitManager(
         if (mountRes.exitCode != 0) return mountRes
 
         val cmd = """
-            killall -9 usbmuxd 2>/dev/null || true
-            rm -f /var/run/usbmuxd /run/usbmuxd 2>/dev/null || true
-            mkdir -p /var/run /run/usbmuxd
+            killall -9 usbmuxd 2>/dev/null || pkill -9 -f usbmuxd 2>/dev/null || true
+            # Ensure /run/usbmuxd & /var/run/usbmuxd are completely removed (even if created as a directory!)
+            rm -rf /var/run/usbmuxd /run/usbmuxd /var/run/usbmuxd.pid /run/usbmuxd.pid 2>/dev/null || true
+            mkdir -p /run /var/lib/lockdown
+            chmod 0755 /run
+            chmod 0777 /var/lib/lockdown
+            chmod 755 /dev/bus/usb /dev/bus/usb/* 2>/dev/null || true
+            chmod 666 /dev/bus/usb/*/* 2>/dev/null || true
             export LD_LIBRARY_PATH=$likLibPath:${'$'}LD_LIBRARY_PATH
             if [ -x $likBinPath/usbmuxd ]; then
-                nohup $likBinPath/usbmuxd -f -v >/tmp/usbmuxd.log 2>&1 &
+                nohup $likBinPath/usbmuxd -p -f -v >/tmp/usbmuxd.log 2>&1 &
             else
-                nohup /usr/sbin/usbmuxd -f -v >/tmp/usbmuxd.log 2>&1 &
+                nohup /usr/sbin/usbmuxd -p -f -v >/tmp/usbmuxd.log 2>&1 &
             fi
+            for i in 1 2 3 4 5 6; do
+                if [ -S /var/run/usbmuxd ]; then break; fi
+                sleep 0.5
+            done
             sleep 1
-            if pgrep -f usbmuxd >/dev/null 2>&1; then
-                echo "✅ usbmuxd çalışıyor (PID: $(pgrep -f usbmuxd | tr '\n' ' '))"
+            if [ -S /var/run/usbmuxd ] && pgrep -f usbmuxd >/dev/null 2>&1; then
+                echo "✅ usbmuxd soketi hazır (/var/run/usbmuxd, PID: $(pgrep -f usbmuxd | tr '\n' ' '))"
                 tail -n 10 /tmp/usbmuxd.log 2>/dev/null || true
             else
-                echo "❌ usbmuxd başlatılamadı. Log:"
+                echo "❌ usbmuxd başlatılamadı veya soket açılamadı. Log:"
                 cat /tmp/usbmuxd.log 2>/dev/null || true
                 exit 1
             fi
@@ -299,12 +320,16 @@ class LegacyIosKitManager(
             return mountRes
         }
         if (ensureUsbmuxd) {
-            val check = rootExecutor.runScript("pgrep -f usbmuxd >/dev/null 2>&1 && echo YES || echo NO", asRoot = true)
+            val check = rootExecutor.runScript(
+                "[ -S ${RootExecutor.shellQuote("$rootfsPath/run/usbmuxd")} ] && pgrep -f usbmuxd >/dev/null 2>&1 && echo YES || echo NO",
+                asRoot = true
+            )
             if (!check.output.contains("YES")) {
                 startUsbmuxd(onLine)
             }
         }
         val wrapped = """
+            chmod 666 /dev/bus/usb/*/* 2>/dev/null || true
             export PATH=$likBinPath:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
             export LD_LIBRARY_PATH=$likLibPath:${'$'}LD_LIBRARY_PATH
             export HOME=/root
@@ -354,6 +379,26 @@ class LegacyIosKitManager(
             "git config --system http.lowSpeedTime 30 2>/dev/null || true; " +
             "git config --system pack.threads 2 2>/dev/null || true; " +
             "git config --system --add safe.directory $likInsideChroot 2>/dev/null || true; " +
+            // Fix older sudoers missing env_keep for LD_LIBRARY_PATH
+            "if [ -f /etc/sudoers.d/lik ] && ! grep -q 'LD_LIBRARY_PATH' /etc/sudoers.d/lik 2>/dev/null; then " +
+                "printf 'Defaults env_keep += \"LD_LIBRARY_PATH\"\\nlik ALL=(ALL:ALL) NOPASSWD: ALL\\nroot ALL=(ALL:ALL) NOPASSWD: ALL\\n' > /etc/sudoers.d/lik; " +
+                "chmod 0440 /etc/sudoers.d/lik; " +
+            "fi; " +
+            // Clean stale tmp folders that stop restore.sh from initializing usbmuxd
+            "rm -rf $likInsideChroot/tmp[0-9]* 2>/dev/null || true; " +
+            // Ensure /run/usbmuxd is NOT a directory (Ubuntu 24.04 /var/run -> /run symlink bug)
+            "mkdir -p /run /var/lib/lockdown; chmod 0755 /run; chmod 0777 /var/lib/lockdown; " +
+            "if [ -d /run/usbmuxd ]; then rm -rf /run/usbmuxd 2>/dev/null || true; fi; " +
+            "if [ -d /var/run/usbmuxd ]; then rm -rf /var/run/usbmuxd 2>/dev/null || true; fi; " +
+            // Open USB bus permissions for both root and lik
+            "grep -q '^aid_usb:' /etc/group || echo 'aid_usb:x:1018:root,lik' >> /etc/group; " +
+            "usermod -aG aid_inet,aid_net_raw,aid_usb lik 2>/dev/null || true; " +
+            "chmod 755 /dev/bus/usb /dev/bus/usb/* 2>/dev/null || true; " +
+            "chmod 666 /dev/bus/usb/*/* 2>/dev/null || true; " +
+            // Brief USB diagnostic banner
+            "APPLE_USB=\$(grep -l '05ac' /sys/bus/usb/devices/*/idVendor 2>/dev/null | wc -l | tr -d ' '); " +
+            "USB_NODES=\$(ls /dev/bus/usb/*/* 2>/dev/null | wc -l | tr -d ' '); " +
+            "echo \"[OTG Toolkit] USB dugum: \$USB_NODES | Apple (05ac): \$APPLE_USB\"; " +
             "if [ -f /etc/otgtoolkit_deps_ok ] && [ ! -s $likInsideChroot/saved/firstrun ]; then " +
                 "mkdir -p $likInsideChroot/saved && " +
                 "grep -m1 '^PRETTY_NAME=' /etc/os-release 2>/dev/null | cut -d'\"' -f2 > $likInsideChroot/saved/firstrun && " +
@@ -369,14 +414,26 @@ class LegacyIosKitManager(
                 "DEBIAN_FRONTEND=noninteractive apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends iputils-ping; " +
             "fi; " +
             "if command -v ping >/dev/null 2>&1; then chmod u+s \"$(command -v ping)\" 2>/dev/null || true; fi; " +
-            "usermod -aG aid_inet,aid_net_raw lik 2>/dev/null || true; " +
             "EXTRA='$extraFlags'; " +
+            // Pre-start clean root usbmuxd and wait for UNIX socket + USB enumeration (avoids restore.sh race condition)
+            "killall -9 usbmuxd 2>/dev/null || pkill -9 -f usbmuxd 2>/dev/null || true; " +
+            "rm -rf /var/run/usbmuxd /run/usbmuxd /var/run/usbmuxd.pid /run/usbmuxd.pid 2>/dev/null || true; " +
+            "if [ -x $likBinPath/usbmuxd ]; then nohup $likBinPath/usbmuxd -p -f -v >/tmp/usbmuxd.log 2>&1 & " +
+            "else nohup /usr/sbin/usbmuxd -p -f -v >/tmp/usbmuxd.log 2>&1 & fi; " +
+            "for i in 1 2 3 4 5 6; do if [ -S /var/run/usbmuxd ]; then break; fi; sleep 0.5; done; " +
+            "sleep 1.2; " +
+            "if [ -S /var/run/usbmuxd ]; then " +
+                "echo '[OTG Toolkit] usbmuxd soketi aktif (/var/run/usbmuxd).'; " +
+                "case \" \$EXTRA \" in *' --disable-usbmuxd '*) ;; *) EXTRA=\"\$EXTRA --disable-usbmuxd\" ;; esac; " +
+            "else " +
+                "echo '[OTG Toolkit] UYARI: usbmuxd soketi acilamadi:'; tail -n 6 /tmp/usbmuxd.log 2>/dev/null || true; " +
+            "fi; " +
             "if ! su -s /bin/bash lik -c 'ping -c1 -w2 208.67.222.222 >/dev/null 2>&1'; then " +
                 "echo '[OTG Toolkit] ICMP ping engelli gorunuyor; --no-internet-check ile baslatiliyor.'; " +
                 "EXTRA=\"\$EXTRA --no-internet-check\"; " +
             "fi; " +
             "if id -u lik >/dev/null 2>&1; then " +
-                "su -s /bin/bash lik -c \"export GIT_TERMINAL_PROMPT=0 GIT_HTTP_LOW_SPEED_LIMIT=1024 GIT_HTTP_LOW_SPEED_TIME=30; cd $likInsideChroot && ./restore.sh \$EXTRA\"; " +
+                "su -s /bin/bash lik -c \"export LD_LIBRARY_PATH=$likLibPath GIT_TERMINAL_PROMPT=0 GIT_HTTP_LOW_SPEED_LIMIT=1024 GIT_HTTP_LOW_SPEED_TIME=30; cd $likInsideChroot && ./restore.sh \$EXTRA\"; " +
             "else " +
                 "cd $likInsideChroot && ./restore.sh --run-as-root \$EXTRA; " +
             "fi"
@@ -391,15 +448,20 @@ class LegacyIosKitManager(
 
     fun buildInteractiveToolCommand(toolCommand: String, ensureUsbmuxd: Boolean = false): String {
         val muxPrefix = if (ensureUsbmuxd) {
-            "if ! pgrep -f usbmuxd >/dev/null 2>&1; then " +
-                "rm -f /var/run/usbmuxd /run/usbmuxd 2>/dev/null || true; " +
-                "mkdir -p /var/run /run/usbmuxd; " +
-                "if [ -x $likBinPath/usbmuxd ]; then nohup $likBinPath/usbmuxd -f >/tmp/usbmuxd.log 2>&1 & " +
-                "else nohup /usr/sbin/usbmuxd -f >/tmp/usbmuxd.log 2>&1 & fi; " +
+            "chmod 755 /dev/bus/usb /dev/bus/usb/* 2>/dev/null || true; " +
+            "chmod 666 /dev/bus/usb/*/* 2>/dev/null || true; " +
+            "mkdir -p /run /var/lib/lockdown; chmod 0777 /var/lib/lockdown; " +
+            "if [ -d /run/usbmuxd ] || [ -d /var/run/usbmuxd ]; then rm -rf /run/usbmuxd /var/run/usbmuxd 2>/dev/null || true; fi; " +
+            "if [ ! -S /var/run/usbmuxd ] || ! pgrep -f usbmuxd >/dev/null 2>&1; then " +
+                "killall -9 usbmuxd 2>/dev/null || pkill -9 -f usbmuxd 2>/dev/null || true; " +
+                "rm -rf /var/run/usbmuxd /run/usbmuxd /var/run/usbmuxd.pid /run/usbmuxd.pid 2>/dev/null || true; " +
+                "if [ -x $likBinPath/usbmuxd ]; then nohup $likBinPath/usbmuxd -p -f -v >/tmp/usbmuxd.log 2>&1 & " +
+                "else nohup /usr/sbin/usbmuxd -p -f -v >/tmp/usbmuxd.log 2>&1 & fi; " +
+                "for i in 1 2 3 4 5 6; do if [ -S /var/run/usbmuxd ]; then break; fi; sleep 0.5; done; " +
                 "sleep 1; " +
             "fi; "
         } else {
-            ""
+            "chmod 666 /dev/bus/usb/*/* 2>/dev/null || true; "
         }
         return buildInteractiveChrootWrapper("$muxPrefix$toolCommand")
     }
@@ -429,12 +491,18 @@ class LegacyIosKitManager(
 
     private fun buildMountInlinePrefix(): String {
         val r = RootExecutor.shellQuote(rootfsPath)
-        return "mkdir -p $r/proc $r/sys $r/dev $r/dev/pts $r/dev/bus/usb $r/mnt/sdcard; " +
+        return "mkdir -p $r/proc $r/sys $r/dev $r/dev/pts $r/dev/bus/usb $r/mnt/sdcard $r/run $r/var/lib/lockdown; " +
+            "if [ -d $r/run/usbmuxd ]; then rm -rf $r/run/usbmuxd 2>/dev/null || true; fi; " +
+            "if [ -d $r/var/run/usbmuxd ]; then rm -rf $r/var/run/usbmuxd 2>/dev/null || true; fi; " +
             "grep -q ' $rootfsPath/proc ' /proc/mounts || mount -t proc proc $r/proc; " +
             "grep -q ' $rootfsPath/sys ' /proc/mounts || mount -t sysfs sysfs $r/sys; " +
             "grep -q ' $rootfsPath/dev ' /proc/mounts || mount --bind /dev $r/dev; " +
             "grep -q ' $rootfsPath/dev/pts ' /proc/mounts || (mount --bind /dev/pts $r/dev/pts 2>/dev/null || mount -t devpts devpts $r/dev/pts); " +
-            "if [ -d /dev/bus/usb ]; then grep -q ' $rootfsPath/dev/bus/usb ' /proc/mounts || mount --bind /dev/bus/usb $r/dev/bus/usb 2>/dev/null || true; fi; " +
+            "if [ -d /dev/bus/usb ]; then " +
+                "(grep -q ' $rootfsPath/dev/bus/usb ' /proc/mounts || mount --bind /dev/bus/usb $r/dev/bus/usb 2>/dev/null || true); " +
+                "chmod 755 /dev/bus/usb /dev/bus/usb/* 2>/dev/null || true; " +
+                "chmod 666 /dev/bus/usb/*/* 2>/dev/null || true; " +
+            "fi; " +
             "if [ -d /sdcard ]; then grep -q ' $rootfsPath/mnt/sdcard ' /proc/mounts || mount --bind /sdcard $r/mnt/sdcard 2>/dev/null || true; fi; "
     }
 

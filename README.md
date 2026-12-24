@@ -1,11 +1,18 @@
-# OTG Toolkit (v2.4.0)
+# OTG Toolkit (v2.4.1)
 
 Android telefonunuz üzerinden USB OTG ile bağlı **Android, Samsung ve Apple (iOS)** cihazlarını yönetmek için geliştirilmiş sade koyu arayüzlü mobil teknik servis ve geliştirici aracı. **Temp Root (`su` / `mtk-su`)** tam uyumludur.
 
 ## İndirme (İmzalı APK)
 
-- **Son Sürüm (`v2.4.0`):** [OTGToolkit-v2.4.0-release.apk](https://github.com/ParongUs/otg-toolkit/raw/main/releases/OTGToolkit-v2.4.0-release.apk)
-- **SHA-256:** `e51303f5d60ba65ec530dfc71bc013ec9368c73caf27922550d2d6abbe5958a9`
+- **Son Sürüm (`v2.4.1`):** [OTGToolkit-v2.4.1-release.apk](https://github.com/ParongUs/otg-toolkit/raw/main/releases/OTGToolkit-v2.4.1-release.apk)
+- **SHA-256:** `0783433e6f12f690fff29a9af4de2d96375aef588e3338c0b980722e8da77b77`
+
+## v2.4.1 Düzeltmeleri
+
+- **iOS Cihaz Algılanmama (`No device found!`) Hatası Giderildi:**
+  - Ubuntu 24.04 içinde `/var/run` -> `/run` bağlantısı olduğu için önceki sürümlerin oluşturduğu `/run/usbmuxd` klasörü otomatik temizlenir; `usbmuxd` artık `/var/run/usbmuxd` UNIX soketini sorunsuz açar.
+  - `sudoers` dosyasına `Defaults env_keep += "LD_LIBRARY_PATH"` eklendi; `/var/lib/lockdown` ve `/dev/bus/usb/*/*` (`aid_usb`, `chmod 666`) izinleri otomatik düzenlenir.
+  - Önceki çalışmalardan kalan `tmp*` klasörleri başlatma öncesinde temizlenir ve temiz root `usbmuxd` önceden başlatılıp soket hazır olana kadar beklenir.
 
 ## v2.4.0 Yenilikleri
 

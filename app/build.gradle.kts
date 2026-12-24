@@ -11,8 +11,8 @@ android {
         applicationId = "com.antigravity.otgtoolkit"
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "2.4.0"
+        versionCode = 9
+        versionName = "2.4.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
