@@ -73,7 +73,7 @@ class DevicesFragment : Fragment() {
         }
 
         binding.tileChroot.setOnClickListener {
-            (activity as? MainActivity)?.navigateToNavItem(R.id.nav_ios, 1)
+            (activity as? MainActivity)?.navigateToNavItem(R.id.nav_ios, 2)
         }
 
         binding.cardQuickSamsung.setOnClickListener {
@@ -260,7 +260,7 @@ class DevicesFragment : Fragment() {
                         DeviceCategory.APPLE_NORMAL -> "iOS Pro Aç" to {
                             (activity as? MainActivity)?.navigateToNavItem(R.id.nav_ios, 0)
                         }
-                        DeviceCategory.APPLE_DFU, DeviceCategory.APPLE_RECOVERY -> "Legacy iOS Kit" to {
+                        DeviceCategory.APPLE_DFU, DeviceCategory.APPLE_RECOVERY -> "Jailbreak / DFU" to {
                             (activity as? MainActivity)?.navigateToNavItem(R.id.nav_ios, 1)
                         }
                         DeviceCategory.ANDROID_ADB -> {

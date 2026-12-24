@@ -2,6 +2,8 @@ package com.antigravity.otgtoolkit.core
 
 import android.content.Context
 import com.antigravity.otgtoolkit.tools.AdbFastbootManager
+import com.antigravity.otgtoolkit.tools.AndroidRootManager
+import com.antigravity.otgtoolkit.tools.IosJailbreakManager
 import com.antigravity.otgtoolkit.tools.IosToolboxManager
 import com.antigravity.otgtoolkit.tools.LegacyIosKitManager
 import com.antigravity.otgtoolkit.tools.OdinManager
@@ -23,6 +25,8 @@ class ToolkitContainer(context: Context) {
     val odinManager = OdinManager(appContext, rootExecutor, legacyIosKit)
     val samsungTools = SamsungToolsManager(appContext, adbFastboot)
     val iosToolbox = IosToolboxManager(appContext, legacyIosKit)
+    val androidRoot = AndroidRootManager(appContext, adbFastboot)
+    val iosJailbreak = IosJailbreakManager(legacyIosKit, iosToolbox)
 
     companion object {
         @Volatile

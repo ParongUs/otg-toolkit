@@ -1,17 +1,23 @@
-# OTG Toolkit (v2.3.0)
+# OTG Toolkit (v2.4.0)
 
 Android telefonunuz üzerinden USB OTG ile bağlı **Android, Samsung ve Apple (iOS)** cihazlarını yönetmek için geliştirilmiş sade koyu arayüzlü mobil teknik servis ve geliştirici aracı. **Temp Root (`su` / `mtk-su`)** tam uyumludur.
 
 ## İndirme (İmzalı APK)
 
-- **Son Sürüm (`v2.3.0`):** [OTGToolkit-v2.3.0-release.apk](https://github.com/ParongUs/otg-toolkit/raw/main/releases/OTGToolkit-v2.3.0-release.apk)
-- **SHA-256:** `59671742ed369a7ce5cd406a6cf903de2e82742d3a0f0c16252a5dab3c9cbcdf`
+- **Son Sürüm (`v2.4.0`):** [OTGToolkit-v2.4.0-release.apk](https://github.com/ParongUs/otg-toolkit/raw/main/releases/OTGToolkit-v2.4.0-release.apk)
+- **SHA-256:** `e51303f5d60ba65ec530dfc71bc013ec9368c73caf27922550d2d6abbe5958a9`
 
-## v2.3.0 Yenilikleri
+## v2.4.0 Yenilikleri
 
-- **Hafif ve Akıcı Animasyonlar:** Kart ve menü dokunma esneme efekti, sekme geçişleri (`fade + rise`), aktif alt menü ikon hareketi, ana ekran kartlarının kademeli açılışı ve klavye açıldığında alt menünün yumuşak kayarak gizlenmesi.
-- **Daha Sade ve Doğal Arayüz:** Sağ üstteki güç butonu kaldırıldı; parlak renkli kutular ve degrade kartlar düz mat koyu yüzeye ve sade metinlere çekildi.
-- **Legacy iOS Kit Güncelleme Takılma Düzeltmesi:** `--filter=blob:none`, HTTP/1.1, düşük hız zaman aşımı, canlı yüzde akışı ve `saved/firstrun` ön-oluşturma.
+- **iOS Jailbreak Sekmesi (`iOS -> Jailbreak`):**
+  - Otomatik çip / CPID uyumluluk tespiti (`A5–A18` cihazlar için uygun yöntemi gösterir).
+  - **palera1n v2.4 (Linux ARM64):** Tek dokunuşla Ubuntu chroot içine kurulum, **Rootless (`-l`)**, **Rootful (`-f`)**, **FakeFS Oluştur (`-f -c`)**, **DFU Helper (`-D`)** ve **JB Kaldır (`--force-revert`)**.
+  - **Legacy iOS Kit (A5–A7):** Doğrudan `--jailbreak`, `--pwn`, `--dfuhelper`, `--kdfu` ve `--sshrd` başlatıcıları.
+  - **IPA Sideload:** Desteklenen açık kaynak jailbreak `.ipa` paketlerini `ideviceinstaller` ile kurma.
+- **Android Root Sekmesi (`ADB / Fastboot -> Root`):**
+  - Hedef cihaz bağlantı, bootloader kilit, aktif A/B slot, önerilen bölüm (`init_boot` / `boot`) ve kurulu root yöneticisi (`Magisk` / `KernelSU` / `APatch`) tespiti.
+  - Resmi **Magisk v31.1** ve **KernelSU v3.3.2** APK indirip ADB ile kurma, yerel APK kurulumu ve recovery `.zip` sideload.
+  - **Fastboot İmaj İşlemleri:** Geçici başlatma (`fastboot boot`), `init_boot` / `boot` / `recovery` / `vbmeta` (`--disable-verity --disable-verification` seçenekli) flash ve `Bootloader` / `Fastbootd` / `Recovery` yeniden başlatma.
 
 ## v2.0.0 Özellikleri
 

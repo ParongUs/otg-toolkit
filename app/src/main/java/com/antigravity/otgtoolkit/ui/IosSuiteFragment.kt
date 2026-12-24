@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.antigravity.otgtoolkit.R
@@ -16,6 +17,7 @@ class IosSuiteFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val toolboxFragment = IosToolboxFragment()
+    private val jailbreakFragment = IosJailbreakFragment()
     private val legacyKitFragment = IosKitFragment()
 
     override fun onCreateView(
@@ -33,24 +35,29 @@ class IosSuiteFragment : Fragment() {
         if (childFragmentManager.findFragmentByTag("ios_toolbox") == null) {
             childFragmentManager.beginTransaction()
                 .add(R.id.iosSuiteContainer, legacyKitFragment, "ios_legacy").hide(legacyKitFragment)
+                .add(R.id.iosSuiteContainer, jailbreakFragment, "ios_jailbreak").hide(jailbreakFragment)
                 .add(R.id.iosSuiteContainer, toolboxFragment, "ios_toolbox")
                 .commit()
         }
 
         binding.tabIosToolbox.setOnClickListener { selectTab(0) }
-        binding.tabIosLegacy.setOnClickListener { selectTab(1) }
+        binding.tabIosJailbreak.setOnClickListener { selectTab(1) }
+        binding.tabIosLegacy.setOnClickListener { selectTab(2) }
         updateTabStyle(0)
     }
 
     fun selectTab(index: Int) {
         if (!isAdded) return
-        val showToolbox = index == 0
         val toolbox = childFragmentManager.findFragmentByTag("ios_toolbox") ?: toolboxFragment
+        val jb = childFragmentManager.findFragmentByTag("ios_jailbreak") ?: jailbreakFragment
         val legacy = childFragmentManager.findFragmentByTag("ios_legacy") ?: legacyKitFragment
+        val targets = listOf(toolbox, jb, legacy)
         childFragmentManager.beginTransaction()
             .setCustomAnimations(R.anim.fade_slide_in, R.anim.fade_out)
             .apply {
-                if (showToolbox) hide(legacy).show(toolbox) else hide(toolbox).show(legacy)
+                targets.forEachIndexed { i, frag ->
+                    if (i == index) show(frag) else hide(frag)
+                }
             }
             .commit()
         updateTabStyle(index)
@@ -60,20 +67,17 @@ class IosSuiteFragment : Fragment() {
         val b = _binding ?: return
         val activeColor = ContextCompat.getColor(requireContext(), R.color.text_primary)
         val inactiveColor = ContextCompat.getColor(requireContext(), R.color.text_secondary)
-        if (index == 0) {
-            b.tabIosToolbox.setBackgroundResource(R.drawable.bg_miuix_segment_active)
-            b.tabIosToolbox.setTextColor(activeColor)
-            b.tabIosToolbox.typeface = Typeface.DEFAULT_BOLD
-            b.tabIosLegacy.background = null
-            b.tabIosLegacy.setTextColor(inactiveColor)
-            b.tabIosLegacy.typeface = Typeface.DEFAULT
-        } else {
-            b.tabIosLegacy.setBackgroundResource(R.drawable.bg_miuix_segment_active)
-            b.tabIosLegacy.setTextColor(activeColor)
-            b.tabIosLegacy.typeface = Typeface.DEFAULT_BOLD
-            b.tabIosToolbox.background = null
-            b.tabIosToolbox.setTextColor(inactiveColor)
-            b.tabIosToolbox.typeface = Typeface.DEFAULT
+        val tabs: List<TextView> = listOf(b.tabIosToolbox, b.tabIosJailbreak, b.tabIosLegacy)
+        tabs.forEachIndexed { i, tv ->
+            if (i == index) {
+                tv.setBackgroundResource(R.drawable.bg_miuix_segment_active)
+                tv.setTextColor(activeColor)
+                tv.typeface = Typeface.DEFAULT_BOLD
+            } else {
+                tv.background = null
+                tv.setTextColor(inactiveColor)
+                tv.typeface = Typeface.DEFAULT
+            }
         }
     }
 

@@ -341,10 +341,11 @@ class LegacyIosKitManager(
      * through an unbuffered Python 3 PTY bridge (fallback: util-linux `script`)
      * so `isatty(0)` is true and keyboard input is delivered immediately without buffering.
      */
-    fun buildInteractiveRestoreCommand(): String {
+    fun buildInteractiveRestoreCommand(additionalFlags: List<String> = emptyList()): String {
         val flagList = mutableListOf<String>()
         if (prefs.useLikOldMenu) flagList.add("--old-menu")
         if (prefs.disableLikUsbmuxd) flagList.add("--disable-usbmuxd")
+        flagList.addAll(additionalFlags)
         val extraFlags = flagList.joinToString(" ")
         val preflight =
             "export GIT_TERMINAL_PROMPT=0 GIT_HTTP_LOW_SPEED_LIMIT=1024 GIT_HTTP_LOW_SPEED_TIME=30; " +
