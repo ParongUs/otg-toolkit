@@ -1,11 +1,18 @@
-# OTG Toolkit (v2.4.2)
+# OTG Toolkit (v2.4.3)
 
 Android telefonunuz üzerinden USB OTG ile bağlı **Android, Samsung ve Apple (iOS)** cihazlarını yönetmek için geliştirilmiş sade koyu arayüzlü mobil teknik servis ve geliştirici aracı. **Temp Root (`su` / `mtk-su`)** tam uyumludur.
 
 ## İndirme (İmzalı APK)
 
-- **Son Sürüm (`v2.4.2`):** [OTGToolkit-v2.4.2-release.apk](https://github.com/ParongUs/otg-toolkit/raw/main/releases/OTGToolkit-v2.4.2-release.apk)
-- **SHA-256:** `a71b397d97f5cebf62151eedacd7ebb78a5865ad99dce819bdfa7a2dd57d5fd3`
+- **Son Sürüm (`v2.4.3`):** [OTGToolkit-v2.4.3-release.apk](https://github.com/ParongUs/otg-toolkit/raw/main/releases/OTGToolkit-v2.4.3-release.apk)
+- **SHA-256:** `0fd0f7ff2bdd5a4d06f73a624b27afa4b2af703574ef4fcd921958178d0ae9fe`
+
+## v2.4.3 Düzeltmeleri
+
+- **Legacy iOS Kit `Killed` Hatası Giderildi:**
+  - `pkill -9 -f usbmuxd` ve `pgrep -f usbmuxd` komutları `bash -c` / Python PTY sarmalayıcısının kendi komut satırıyla eşleşip kendini sonlandırıyordu (`Killed`). Tüm kontroller tam işlem adı eşleşmesine (`killall -9 usbmuxd || pkill -9 -x usbmuxd` ve `pidof usbmuxd || pgrep -x usbmuxd`) çevrildi.
+- **`sysfs: Device or resource busy` Mount Kontrolü Düzeltildi:**
+  - Android'de `/proc/mounts` `/data/data/...` yolunu kaydederken uygulamanın `/data/user/0/...` yolunu kontrol etmesi nedeniyle oluşan çift mount uyarısı giderildi (`ubuntu-arm64/<alt-dizin> ` eşleşmesi + `mountpoint -q` kontrolü).
 
 ## v2.4.2 Yenilikleri
 

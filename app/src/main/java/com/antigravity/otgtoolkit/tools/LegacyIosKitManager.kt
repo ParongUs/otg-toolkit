@@ -40,8 +40,8 @@ class LegacyIosKitManager(
             echo "LIK=$( [ -f $r$likInsideChroot/restore.sh ] && echo 1 || echo 0 )"
             echo "RES=$( [ -d $r$likInsideChroot/resources ] && [ ! -f $r$likInsideChroot/resources/new ] && echo 1 || echo 0 )"
             echo "DEPS=$( [ -f $r/etc/otgtoolkit_deps_ok ] && echo 1 || echo 0 )"
-            echo "MOUNT=$( grep -q " $rootfsPath/proc " /proc/mounts 2>/dev/null && echo 1 || echo 0 )"
-            echo "USBMUX=$( [ -S $r/run/usbmuxd ] && (pidof usbmuxd >/dev/null 2>&1 || pgrep -f usbmuxd >/dev/null 2>&1) && echo 1 || echo 0 )"
+            echo "MOUNT=$( grep -q "ubuntu-arm64/proc " /proc/mounts 2>/dev/null && echo 1 || echo 0 )"
+            echo "USBMUX=$( [ -S $r/run/usbmuxd ] && (pidof usbmuxd >/dev/null 2>&1 || pgrep -x usbmuxd >/dev/null 2>&1) && echo 1 || echo 0 )"
         """.trimIndent()
         val res = rootExecutor.runScript(checkScript, asRoot = true)
         val map = res.output.lines()
@@ -220,32 +220,32 @@ class LegacyIosKitManager(
             chmod 0777 $r/var/lib/lockdown 2>/dev/null || true
 
             is_mounted() {
-                grep -q " ${'$'}1 " /proc/mounts 2>/dev/null
+                grep -q "ubuntu-arm64/${'$'}1 " /proc/mounts 2>/dev/null || mountpoint -q "$rootfsPath/${'$'}1" 2>/dev/null
             }
 
-            if ! is_mounted "$rootfsPath/proc"; then
-                mount -t proc proc $r/proc
+            if ! is_mounted "proc"; then
+                mount -t proc proc $r/proc 2>/dev/null || true
             fi
-            if ! is_mounted "$rootfsPath/sys"; then
-                mount -t sysfs sysfs $r/sys
+            if ! is_mounted "sys"; then
+                mount -t sysfs sysfs $r/sys 2>/dev/null || true
             fi
-            if ! is_mounted "$rootfsPath/dev"; then
-                mount --bind /dev $r/dev
+            if ! is_mounted "dev"; then
+                mount --bind /dev $r/dev 2>/dev/null || true
             fi
-            if ! is_mounted "$rootfsPath/dev/pts"; then
-                mount --bind /dev/pts $r/dev/pts 2>/dev/null || mount -t devpts devpts $r/dev/pts
+            if ! is_mounted "dev/pts"; then
+                mount --bind /dev/pts $r/dev/pts 2>/dev/null || mount -t devpts devpts $r/dev/pts 2>/dev/null || true
             fi
             if [ -d /dev/bus/usb ]; then
-                if ! is_mounted "$rootfsPath/dev/bus/usb"; then
+                if ! is_mounted "dev/bus/usb"; then
                     mount --bind /dev/bus/usb $r/dev/bus/usb 2>/dev/null || true
                 fi
                 chmod 755 /dev/bus/usb /dev/bus/usb/* 2>/dev/null || true
                 chmod 666 /dev/bus/usb/*/* 2>/dev/null || true
             fi
-            if ! is_mounted "$rootfsPath/dev/shm"; then
+            if ! is_mounted "dev/shm"; then
                 mount -t tmpfs -o mode=1777 tmpfs $r/dev/shm 2>/dev/null || true
             fi
-            if [ -d /sdcard ] && ! is_mounted "$rootfsPath/mnt/sdcard"; then
+            if [ -d /sdcard ] && ! is_mounted "mnt/sdcard"; then
                 mount --bind /sdcard $r/mnt/sdcard 2>/dev/null || true
             fi
             echo "Chroot bağlandı (/proc, /sys, /dev, /dev/bus/usb, /mnt/sdcard)."
@@ -255,10 +255,10 @@ class LegacyIosKitManager(
 
     suspend fun unmountChroot(onLine: ((String) -> Unit)? = null): CommandResult {
         val script = """
-            killall -9 usbmuxd 2>/dev/null || true
-            for p in "$rootfsPath/mnt/sdcard" "$rootfsPath/dev/shm" "$rootfsPath/dev/bus/usb" "$rootfsPath/dev/pts" "$rootfsPath/dev" "$rootfsPath/sys" "$rootfsPath/proc"; do
-                if grep -q " ${'$'}p " /proc/mounts 2>/dev/null; then
-                    umount "${'$'}p" 2>/dev/null || umount -l "${'$'}p" 2>/dev/null || true
+            killall -9 usbmuxd 2>/dev/null || pkill -9 -x usbmuxd 2>/dev/null || true
+            for sub in "mnt/sdcard" "dev/shm" "dev/bus/usb" "dev/pts" "dev" "sys" "proc"; do
+                if grep -q "ubuntu-arm64/${'$'}sub " /proc/mounts 2>/dev/null; then
+                    umount "$rootfsPath/${'$'}sub" 2>/dev/null || umount -l "$rootfsPath/${'$'}sub" 2>/dev/null || true
                 fi
             done
             echo "Chroot bağlantısı kesildi."
@@ -271,7 +271,7 @@ class LegacyIosKitManager(
         if (mountRes.exitCode != 0) return mountRes
 
         val cmd = """
-            killall -9 usbmuxd 2>/dev/null || pkill -9 -f usbmuxd 2>/dev/null || true
+            killall -9 usbmuxd 2>/dev/null || pkill -9 -x usbmuxd 2>/dev/null || true
             # Ensure /run/usbmuxd & /var/run/usbmuxd are completely removed (even if created as a directory!)
             rm -rf /var/run/usbmuxd /run/usbmuxd /var/run/usbmuxd.pid /run/usbmuxd.pid 2>/dev/null || true
             mkdir -p /run /var/lib/lockdown
@@ -290,8 +290,8 @@ class LegacyIosKitManager(
                 sleep 0.5
             done
             sleep 1
-            if [ -S /var/run/usbmuxd ] && pgrep -f usbmuxd >/dev/null 2>&1; then
-                echo "✅ usbmuxd soketi hazır (/var/run/usbmuxd, PID: $(pgrep -f usbmuxd | tr '\n' ' '))"
+            if [ -S /var/run/usbmuxd ] && (pidof usbmuxd >/dev/null 2>&1 || pgrep -x usbmuxd >/dev/null 2>&1); then
+                echo "✅ usbmuxd soketi hazır (/var/run/usbmuxd, PID: $(pidof usbmuxd 2>/dev/null || pgrep -x usbmuxd | tr '\n' ' '))"
                 tail -n 10 /tmp/usbmuxd.log 2>/dev/null || true
             else
                 echo "❌ usbmuxd başlatılamadı veya soket açılamadı. Log:"
@@ -304,7 +304,7 @@ class LegacyIosKitManager(
 
     suspend fun stopUsbmuxd(onLine: ((String) -> Unit)? = null): CommandResult {
         return rootExecutor.runScript(
-            "killall -9 usbmuxd 2>/dev/null || pkill -9 -f usbmuxd 2>/dev/null || true; echo 'usbmuxd durduruldu.'",
+            "killall -9 usbmuxd 2>/dev/null || pkill -9 -x usbmuxd 2>/dev/null || true; echo 'usbmuxd durduruldu.'",
             asRoot = true,
             onLine = onLine
         )
@@ -322,7 +322,7 @@ class LegacyIosKitManager(
         }
         if (ensureUsbmuxd) {
             val check = rootExecutor.runScript(
-                "[ -S ${RootExecutor.shellQuote("$rootfsPath/run/usbmuxd")} ] && pgrep -f usbmuxd >/dev/null 2>&1 && echo YES || echo NO",
+                "[ -S ${RootExecutor.shellQuote("$rootfsPath/run/usbmuxd")} ] && (pidof usbmuxd >/dev/null 2>&1 || pgrep -x usbmuxd >/dev/null 2>&1) && echo YES || echo NO",
                 asRoot = true
             )
             if (!check.output.contains("YES")) {
@@ -421,7 +421,7 @@ class LegacyIosKitManager(
             "if command -v ping >/dev/null 2>&1; then chmod u+s \"$(command -v ping)\" 2>/dev/null || true; fi; " +
             "EXTRA='$extraFlags'; " +
             // Pre-start clean root usbmuxd and wait for UNIX socket + USB enumeration (avoids restore.sh race condition)
-            "killall -9 usbmuxd 2>/dev/null || pkill -9 -f usbmuxd 2>/dev/null || true; " +
+            "killall -9 usbmuxd 2>/dev/null || pkill -9 -x usbmuxd 2>/dev/null || true; " +
             "rm -rf /var/run/usbmuxd /run/usbmuxd /var/run/usbmuxd.pid /run/usbmuxd.pid 2>/dev/null || true; " +
             "if [ -x $likBinPath/usbmuxd ]; then nohup $likBinPath/usbmuxd -p -f -v >/tmp/usbmuxd.log 2>&1 & " +
             "else nohup /usr/sbin/usbmuxd -p -f -v >/tmp/usbmuxd.log 2>&1 & fi; " +
@@ -457,8 +457,8 @@ class LegacyIosKitManager(
             "chmod 666 /dev/bus/usb/*/* 2>/dev/null || true; " +
             "mkdir -p /run /var/lib/lockdown; chmod 0777 /var/lib/lockdown; " +
             "if [ -d /run/usbmuxd ] || [ -d /var/run/usbmuxd ]; then rm -rf /run/usbmuxd /var/run/usbmuxd 2>/dev/null || true; fi; " +
-            "if [ ! -S /var/run/usbmuxd ] || ! pgrep -f usbmuxd >/dev/null 2>&1; then " +
-                "killall -9 usbmuxd 2>/dev/null || pkill -9 -f usbmuxd 2>/dev/null || true; " +
+            "if [ ! -S /var/run/usbmuxd ] || (! pidof usbmuxd >/dev/null 2>&1 && ! pgrep -x usbmuxd >/dev/null 2>&1); then " +
+                "killall -9 usbmuxd 2>/dev/null || pkill -9 -x usbmuxd 2>/dev/null || true; " +
                 "rm -rf /var/run/usbmuxd /run/usbmuxd /var/run/usbmuxd.pid /run/usbmuxd.pid 2>/dev/null || true; " +
                 "if [ -x $likBinPath/usbmuxd ]; then nohup $likBinPath/usbmuxd -p -f -v >/tmp/usbmuxd.log 2>&1 & " +
                 "else nohup /usr/sbin/usbmuxd -p -f -v >/tmp/usbmuxd.log 2>&1 & fi; " +
@@ -499,16 +499,16 @@ class LegacyIosKitManager(
         return "mkdir -p $r/proc $r/sys $r/dev $r/dev/pts $r/dev/bus/usb $r/mnt/sdcard $r/run $r/var/lib/lockdown; " +
             "if [ -d $r/run/usbmuxd ]; then rm -rf $r/run/usbmuxd 2>/dev/null || true; fi; " +
             "if [ -d $r/var/run/usbmuxd ]; then rm -rf $r/var/run/usbmuxd 2>/dev/null || true; fi; " +
-            "grep -q ' $rootfsPath/proc ' /proc/mounts || mount -t proc proc $r/proc; " +
-            "grep -q ' $rootfsPath/sys ' /proc/mounts || mount -t sysfs sysfs $r/sys; " +
-            "grep -q ' $rootfsPath/dev ' /proc/mounts || mount --bind /dev $r/dev; " +
-            "grep -q ' $rootfsPath/dev/pts ' /proc/mounts || (mount --bind /dev/pts $r/dev/pts 2>/dev/null || mount -t devpts devpts $r/dev/pts); " +
+            "grep -q 'ubuntu-arm64/proc ' /proc/mounts 2>/dev/null || mount -t proc proc $r/proc 2>/dev/null || true; " +
+            "grep -q 'ubuntu-arm64/sys ' /proc/mounts 2>/dev/null || mount -t sysfs sysfs $r/sys 2>/dev/null || true; " +
+            "grep -q 'ubuntu-arm64/dev ' /proc/mounts 2>/dev/null || mount --bind /dev $r/dev 2>/dev/null || true; " +
+            "grep -q 'ubuntu-arm64/dev/pts ' /proc/mounts 2>/dev/null || (mount --bind /dev/pts $r/dev/pts 2>/dev/null || mount -t devpts devpts $r/dev/pts 2>/dev/null || true); " +
             "if [ -d /dev/bus/usb ]; then " +
-                "(grep -q ' $rootfsPath/dev/bus/usb ' /proc/mounts || mount --bind /dev/bus/usb $r/dev/bus/usb 2>/dev/null || true); " +
+                "(grep -q 'ubuntu-arm64/dev/bus/usb ' /proc/mounts 2>/dev/null || mount --bind /dev/bus/usb $r/dev/bus/usb 2>/dev/null || true); " +
                 "chmod 755 /dev/bus/usb /dev/bus/usb/* 2>/dev/null || true; " +
                 "chmod 666 /dev/bus/usb/*/* 2>/dev/null || true; " +
             "fi; " +
-            "if [ -d /sdcard ]; then grep -q ' $rootfsPath/mnt/sdcard ' /proc/mounts || mount --bind /sdcard $r/mnt/sdcard 2>/dev/null || true; fi; "
+            "if [ -d /sdcard ]; then grep -q 'ubuntu-arm64/mnt/sdcard ' /proc/mounts 2>/dev/null || mount --bind /sdcard $r/mnt/sdcard 2>/dev/null || true; fi; "
     }
 
     private fun copyAssetToCache(assetName: String): File {
