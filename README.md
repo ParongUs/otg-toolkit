@@ -1,11 +1,18 @@
-# OTG Toolkit (v2.4.1)
+# OTG Toolkit (v2.4.2)
 
 Android telefonunuz üzerinden USB OTG ile bağlı **Android, Samsung ve Apple (iOS)** cihazlarını yönetmek için geliştirilmiş sade koyu arayüzlü mobil teknik servis ve geliştirici aracı. **Temp Root (`su` / `mtk-su`)** tam uyumludur.
 
 ## İndirme (İmzalı APK)
 
-- **Son Sürüm (`v2.4.1`):** [OTGToolkit-v2.4.1-release.apk](https://github.com/ParongUs/otg-toolkit/raw/main/releases/OTGToolkit-v2.4.1-release.apk)
-- **SHA-256:** `0783433e6f12f690fff29a9af4de2d96375aef588e3338c0b980722e8da77b77`
+- **Son Sürüm (`v2.4.2`):** [OTGToolkit-v2.4.2-release.apk](https://github.com/ParongUs/otg-toolkit/raw/main/releases/OTGToolkit-v2.4.2-release.apk)
+- **SHA-256:** `a71b397d97f5cebf62151eedacd7ebb78a5865ad99dce819bdfa7a2dd57d5fd3`
+
+## v2.4.2 Yenilikleri
+
+- **Android Dosya Yöneticisi Entegrasyonu (`zenity` Köprüsü + `Dosya Seç` Tuşu):**
+  - `Legacy iOS Kit` içinde `Select Target IPSW` / `Select Base IPSW` seçildiğinde doğrudan Android dosya yöneticisi açılır ve seçilen dosya yolu otomatik olarak `restore.sh` içine aktarılır.
+  - Terminal alt tuş çubuğunun en başına manuel **`Dosya Seç`** tuşu eklendi; yol isteyen herhangi bir komutta tek dokunuşla dosya seçip gönderebilirsiniz.
+  - `/sdcard` altındaki büyük `.ipsw` dosyaları kopyalanmadan doğrudan `/mnt/sdcard/...` yoluyla bağlanır (`aid_media_rw` izin desteğiyle).
 
 ## v2.4.1 Düzeltmeleri
 

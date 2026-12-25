@@ -3,6 +3,7 @@ package com.antigravity.otgtoolkit.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -11,6 +12,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -19,6 +21,7 @@ import com.antigravity.otgtoolkit.core.AnsiTextParser
 import com.antigravity.otgtoolkit.core.TerminalLaunchRequest
 import com.antigravity.otgtoolkit.core.ToolkitContainer
 import com.antigravity.otgtoolkit.databinding.FragmentTerminalBinding
+import com.antigravity.otgtoolkit.tools.LegacyIosKitManager
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -38,6 +41,18 @@ class TerminalFragment : Fragment() {
     private val writeLock = Any()
     private var readerJob: Job? = null
     private val rawBuffer = StringBuilder()
+
+    @Volatile
+    private var pendingPickIsZenity: Boolean = false
+    @Volatile
+    private var pickerInFlight: Boolean = false
+    private val pickMarkerRegex = Regex("""__OTG_PICK_FILE__:([^\r\n]*)""")
+
+    private val termFilePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        val isZenity = pendingPickIsZenity
+        pendingPickIsZenity = false
+        handlePickedTerminalFile(uri, isZenity)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -146,6 +161,7 @@ class TerminalFragment : Fragment() {
 
     private fun setupVirtualKeys() {
         val keys: List<Pair<String, () -> Unit>> = listOf(
+            "Dosya Seç" to { openFilePicker(isZenity = false, title = null) },
             "Enter" to { sendRawBytes("\n".toByteArray(), showHint = "↵") },
             "y" to { sendRawBytes("y\n".toByteArray(), showHint = "y") },
             "n" to { sendRawBytes("n\n".toByteArray(), showHint = "n") },
@@ -215,11 +231,23 @@ class TerminalFragment : Fragment() {
                 while (isActive) {
                     val read = input.read(buf)
                     if (read == -1) break
-                    val chunk = String(buf, 0, read, Charsets.UTF_8)
+                    var chunk = String(buf, 0, read, Charsets.UTF_8)
 
                     // Automatically reply to ANSI DSR cursor-position query (ESC[6n) so TUI menus never hang
                     if (chunk.contains("\u001B[6n")) {
                         sendRawBytesImmediate("\u001B[24;1R".toByteArray(Charsets.US_ASCII))
+                    }
+
+                    // Intercept native file-picker requests emitted by /usr/local/bin/zenity shim
+                    if (chunk.contains(LegacyIosKitManager.PICK_FILE_MARKER)) {
+                        val match = pickMarkerRegex.find(chunk)
+                        val title = match?.groupValues?.get(1)?.trim().orEmpty()
+                        chunk = pickMarkerRegex.replace(chunk, "")
+                        withContext(Dispatchers.Main) {
+                            if (chunk.isNotEmpty()) appendRaw(chunk)
+                            openFilePicker(isZenity = true, title = title)
+                        }
+                        continue
                     }
 
                     withContext(Dispatchers.Main) {
@@ -236,6 +264,64 @@ class TerminalFragment : Fragment() {
                     appendRaw("\n[Hata: ${e.message}]\n")
                     setSessionStatus("● Oturum: Hata", R.color.accent_red)
                 }
+            }
+        }
+    }
+
+    private fun openFilePicker(isZenity: Boolean, title: String?) {
+        if (!isZenity && outputStream == null) {
+            Toast.makeText(requireContext(), "Önce yukarıdan bir oturum başlatın.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (pickerInFlight) return
+        pickerInFlight = true
+        pendingPickIsZenity = isZenity
+        val label = title?.takeIf { it.isNotBlank() } ?: "Dosya Seç"
+        appendRaw("\n[Dosya yöneticisi açılıyor: $label]\n")
+        try {
+            termFilePicker.launch(arrayOf("*/*"))
+        } catch (e: Exception) {
+            pickerInFlight = false
+            appendRaw("[Dosya yöneticisi açılamadı: ${e.message}]\n")
+            if (isZenity) {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    container.legacyIosKit.writeZenityPickResult(null)
+                }
+            }
+        }
+    }
+
+    private fun handlePickedTerminalFile(uri: Uri?, isZenity: Boolean) {
+        if (uri == null) {
+            pickerInFlight = false
+            appendRaw("[Dosya seçimi iptal edildi]\n")
+            if (isZenity) {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    container.legacyIosKit.writeZenityPickResult(null)
+                }
+            }
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val chrootPath = container.legacyIosKit.resolveOrStageUriForChroot(uri) { status ->
+                    activity?.runOnUiThread { appendRaw("[$status]\n") }
+                }
+                if (isZenity) {
+                    container.legacyIosKit.writeZenityPickResult(chrootPath)
+                    appendRaw("[Seçildi: $chrootPath]\n")
+                } else {
+                    appendRaw("[Gönderildi: $chrootPath]\n")
+                    sendRawBytes("$chrootPath\n".toByteArray(Charsets.UTF_8))
+                }
+            } catch (e: Exception) {
+                appendRaw("[Dosya hatası: ${e.message}]\n")
+                if (isZenity) {
+                    container.legacyIosKit.writeZenityPickResult(null)
+                }
+            } finally {
+                pickerInFlight = false
             }
         }
     }

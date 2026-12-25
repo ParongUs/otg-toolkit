@@ -85,20 +85,21 @@ class LegacyIosKitManager(
             chmod +x $r$likInsideChroot/restore.sh $r$likBinPath/* 2>/dev/null || true
 
             echo "[4/5] Android çekirdeği için DNS, aid_inet/aid_usb grupları ve kullanıcı ayarlanıyor..."
-            mkdir -p $r/dev $r/dev/pts $r/dev/shm $r/dev/bus/usb $r/proc $r/sys $r/tmp $r/mnt/sdcard $r/run $r/var/lib/lockdown
+            mkdir -p $r/dev $r/dev/pts $r/dev/shm $r/dev/bus/usb $r/proc $r/sys $r/tmp $r/tmp/otg_picker $r/mnt/sdcard $r/run $r/var/lib/lockdown
             # CRITICAL: In Ubuntu 24.04 /var/run -> /run; /run/usbmuxd MUST be a UNIX socket, NEVER a directory!
             if [ -d $r/run/usbmuxd ]; then rm -rf $r/run/usbmuxd 2>/dev/null || true; fi
             chmod 1777 $r/tmp $r/dev/shm
-            chmod 0777 $r/var/lib/lockdown
+            chmod 0777 $r/tmp/otg_picker $r/var/lib/lockdown
 
             printf "nameserver 8.8.8.8\nnameserver 1.1.1.1\n" > $r/etc/resolv.conf
             printf "127.0.0.1 localhost\n::1 localhost\n" > $r/etc/hosts
 
-            # Android CONFIG_ANDROID_PARANOID_NETWORK & USB access groups
+            # Android CONFIG_ANDROID_PARANOID_NETWORK, USB & storage access groups
             grep -q "^aid_inet:" $r/etc/group || echo "aid_inet:x:3003:root,_apt,lik" >> $r/etc/group
             grep -q "^aid_net_raw:" $r/etc/group || echo "aid_net_raw:x:3004:root,_apt,lik" >> $r/etc/group
             grep -q "^aid_sdcard_rw:" $r/etc/group || echo "aid_sdcard_rw:x:1015:root,lik" >> $r/etc/group
             grep -q "^aid_usb:" $r/etc/group || echo "aid_usb:x:1018:root,lik" >> $r/etc/group
+            grep -q "^aid_media_rw:" $r/etc/group || echo "aid_media_rw:x:1023:root,lik" >> $r/etc/group
 
             mkdir -p $r/etc/apt/apt.conf.d
             printf 'APT::Sandbox::User "root";\nAcquire::ForceIPv4 "true";\n' > $r/etc/apt/apt.conf.d/99otgtoolkit
@@ -387,12 +388,16 @@ class LegacyIosKitManager(
             // Clean stale tmp folders that stop restore.sh from initializing usbmuxd
             "rm -rf $likInsideChroot/tmp[0-9]* 2>/dev/null || true; " +
             // Ensure /run/usbmuxd is NOT a directory (Ubuntu 24.04 /var/run -> /run symlink bug)
-            "mkdir -p /run /var/lib/lockdown; chmod 0755 /run; chmod 0777 /var/lib/lockdown; " +
+            "mkdir -p /run /var/lib/lockdown /tmp/otg_picker; chmod 0755 /run; chmod 0777 /var/lib/lockdown /tmp/otg_picker; " +
+            "rm -f /tmp/otg_picker/result /tmp/otg_picker/done 2>/dev/null || true; " +
             "if [ -d /run/usbmuxd ]; then rm -rf /run/usbmuxd 2>/dev/null || true; fi; " +
             "if [ -d /var/run/usbmuxd ]; then rm -rf /var/run/usbmuxd 2>/dev/null || true; fi; " +
-            // Open USB bus permissions for both root and lik
+            // Open USB & storage groups for both root and lik
             "grep -q '^aid_usb:' /etc/group || echo 'aid_usb:x:1018:root,lik' >> /etc/group; " +
-            "usermod -aG aid_inet,aid_net_raw,aid_usb lik 2>/dev/null || true; " +
+            "grep -q '^aid_media_rw:' /etc/group || echo 'aid_media_rw:x:1023:root,lik' >> /etc/group; " +
+            "usermod -aG aid_inet,aid_net_raw,aid_usb,aid_sdcard_rw,aid_media_rw lik 2>/dev/null || true; " +
+            // Install native Android file-picker shim at /usr/local/bin/zenity so restore.sh opens the Android file manager
+            "echo '$ZENITY_SHIM_B64' | base64 -d > /usr/local/bin/zenity && chmod 755 /usr/local/bin/zenity; " +
             "chmod 755 /dev/bus/usb /dev/bus/usb/* 2>/dev/null || true; " +
             "chmod 666 /dev/bus/usb/*/* 2>/dev/null || true; " +
             // Brief USB diagnostic banner
@@ -514,5 +519,159 @@ class LegacyIosKitManager(
             }
         }
         return outFile
+    }
+
+    /**
+     * Resolves a picked Android document URI to a path readable inside the Ubuntu chroot.
+     * For files under primary external storage (/sdcard), returns `/mnt/sdcard/...` immediately
+     * (zero-copy, even for multi-GB IPSW files). Otherwise streams to `<rootfs>/tmp/otg_picked/`.
+     */
+    suspend fun resolveOrStageUriForChroot(
+        uri: android.net.Uri,
+        onStatus: ((String) -> Unit)? = null
+    ): String = withContext(Dispatchers.IO) {
+        // 1. Try instant zero-copy mapping via DocumentsContract -> /mnt/sdcard/...
+        val mapped = tryMapUriToChrootPath(uri)
+        if (mapped != null) {
+            val hostPath = mapped.replaceFirst("/mnt/sdcard/", "/sdcard/")
+            val existsRes = rootExecutor.runScript(
+                "[ -s ${RootExecutor.shellQuote(hostPath)} ] && echo OK || echo NO",
+                asRoot = true
+            )
+            if (existsRes.output.contains("OK")) {
+                onStatus?.invoke("Doğrudan yol bulundu: $mapped")
+                return@withContext mapped
+            }
+        }
+
+        // 2. Fallback: stream file into chroot /tmp/otg_picked/<filename>
+        val displayName = queryDisplayName(uri) ?: "selected.ipsw"
+        val safeName = displayName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        val pickedDir = File(rootfsDir, "tmp/otg_picked")
+        if (!pickedDir.exists()) pickedDir.mkdirs()
+        val dest = File(pickedDir, safeName)
+
+        val totalSize = queryFileSize(uri)
+        onStatus?.invoke("Chroot içine kopyalanıyor: $safeName ...")
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            FileOutputStream(dest).use { output ->
+                val buf = ByteArray(65536)
+                var copied = 0L
+                var lastPct = -1
+                while (true) {
+                    val read = input.read(buf)
+                    if (read == -1) break
+                    output.write(buf, 0, read)
+                    copied += read
+                    if (totalSize > 0) {
+                        val pct = ((copied * 100) / totalSize).toInt()
+                        if (pct >= lastPct + 20) {
+                            lastPct = pct
+                            onStatus?.invoke("Kopyalama: %$pct")
+                        }
+                    }
+                }
+            }
+        } ?: throw IllegalStateException("Dosya okunamadı.")
+
+        val chrootPath = "/tmp/otg_picked/$safeName"
+        rootExecutor.runScript(
+            "chmod 777 ${RootExecutor.shellQuote(pickedDir.absolutePath)} && chmod 644 ${RootExecutor.shellQuote(dest.absolutePath)}",
+            asRoot = true
+        )
+        chrootPath
+    }
+
+    suspend fun writeZenityPickResult(chrootPath: String?) = withContext(Dispatchers.IO) {
+        val pickerDir = File(rootfsDir, "tmp/otg_picker").apply { mkdirs() }
+        val resultFile = File(pickerDir, "result")
+        val doneFile = File(pickerDir, "done")
+        val script = if (!chrootPath.isNullOrBlank()) {
+            "mkdir -p ${RootExecutor.shellQuote(pickerDir.absolutePath)} && " +
+                "chmod 0777 ${RootExecutor.shellQuote(pickerDir.absolutePath)} && " +
+                "printf '%s\\n' ${RootExecutor.shellQuote(chrootPath)} > ${RootExecutor.shellQuote(resultFile.absolutePath)} && " +
+                "chmod 0666 ${RootExecutor.shellQuote(resultFile.absolutePath)} && " +
+                "touch ${RootExecutor.shellQuote(doneFile.absolutePath)} && " +
+                "chmod 0666 ${RootExecutor.shellQuote(doneFile.absolutePath)}"
+        } else {
+            "mkdir -p ${RootExecutor.shellQuote(pickerDir.absolutePath)} && " +
+                "chmod 0777 ${RootExecutor.shellQuote(pickerDir.absolutePath)} && " +
+                "rm -f ${RootExecutor.shellQuote(resultFile.absolutePath)} && " +
+                "touch ${RootExecutor.shellQuote(doneFile.absolutePath)} && " +
+                "chmod 0666 ${RootExecutor.shellQuote(doneFile.absolutePath)}"
+        }
+        rootExecutor.runScript(script, asRoot = true)
+    }
+
+    private fun tryMapUriToChrootPath(uri: android.net.Uri): String? {
+        return try {
+            if (uri.scheme == "file") {
+                val p = uri.path ?: return null
+                return mapHostPathToChroot(p)
+            }
+            if (android.provider.DocumentsContract.isDocumentUri(context, uri)) {
+                val docId = android.provider.DocumentsContract.getDocumentId(uri)
+                resolveChrootPathFromDocId(uri.authority.orEmpty(), docId)
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun queryDisplayName(uri: android.net.Uri): String? {
+        return try {
+            context.contentResolver.query(
+                uri,
+                arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+                null, null, null
+            )?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun queryFileSize(uri: android.net.Uri): Long {
+        return try {
+            context.contentResolver.query(
+                uri,
+                arrayOf(android.provider.OpenableColumns.SIZE),
+                null, null, null
+            )?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else -1L } ?: -1L
+        } catch (_: Exception) {
+            -1L
+        }
+    }
+
+    companion object {
+        const val PICK_FILE_MARKER = "__OTG_PICK_FILE__:"
+
+        private const val ZENITY_SHIM_B64 =
+            "IyEvYmluL2Jhc2gKVElUTEU9J0Rvc3lhIFNlYycKSVNfUElDSz0wCmZvciBhcmcgaW4gIiRAIjsgZG8KICBjYXNlICIkYXJnIiBpbgogICAgLS1maWxlLXNlbGVjdGlvbikgSVNfUElDSz0xIDs7CiAgICAtLXRpdGxlPSopIFRJVExFPSIke2FyZyMtLXRpdGxlPX0iIDs7CiAgZXNhYwpkb25lCmlmIFsgIiRJU19QSUNLIiAhPSAiMSIgXTsgdGhlbiBleGl0IDE7IGZpCm1rZGlyIC1wIC90bXAvb3RnX3BpY2tlciAmJiBjaG1vZCAwNzc3IC90bXAvb3RnX3BpY2tlcgpybSAtZiAvdG1wL290Z19waWNrZXIvcmVzdWx0IC90bXAvb3RnX3BpY2tlci9kb25lCnByaW50ZiAnXG5fX09UR19QSUNLX0ZJTEVfXzolc1xuJyAiJFRJVExFIiA+IC9kZXYvdHR5IDI+L2Rldi9udWxsIHx8IHByaW50ZiAnXG5fX09UR19QSUNLX0ZJTEVfXzolc1xuJyAiJFRJVExFIiA+JjIKZm9yIGkgaW4gJChzZXEgMSA2MDApOyBkbwogIGlmIFsgLWYgL3RtcC9vdGdfcGlja2VyL2RvbmUgXTsgdGhlbiBicmVhazsgZmkKICBzbGVlcCAwLjI1CmRvbmUKaWYgWyAtcyAvdG1wL290Z19waWNrZXIvcmVzdWx0IF07IHRoZW4KICBjYXQgL3RtcC9vdGdfcGlja2VyL3Jlc3VsdAogIHJtIC1mIC90bXAvb3RnX3BpY2tlci9yZXN1bHQgL3RtcC9vdGdfcGlja2VyL2RvbmUKICBleGl0IDAKZmkKcm0gLWYgL3RtcC9vdGdfcGlja2VyL3Jlc3VsdCAvdG1wL290Z19waWNrZXIvZG9uZQpleGl0IDEK"
+
+        fun resolveChrootPathFromDocId(authority: String, docId: String): String? {
+            if (authority == "com.android.externalstorage.documents") {
+                val parts = docId.split(":", limit = 2)
+                if (parts.size == 2 && parts[0].equals("primary", ignoreCase = true)) {
+                    val rel = parts[1].trimStart('/')
+                    return if (rel.isNotEmpty()) "/mnt/sdcard/$rel" else "/mnt/sdcard"
+                }
+            }
+            if (authority == "com.android.providers.downloads.documents" && docId.startsWith("raw:")) {
+                return mapHostPathToChroot(docId.removePrefix("raw:"))
+            }
+            return null
+        }
+
+        fun mapHostPathToChroot(hostPath: String): String? {
+            val prefixes = listOf("/storage/emulated/0/", "/sdcard/")
+            for (prefix in prefixes) {
+                if (hostPath.startsWith(prefix)) {
+                    return "/mnt/sdcard/" + hostPath.removePrefix(prefix)
+                }
+            }
+            return null
+        }
     }
 }
